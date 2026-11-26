@@ -1,0 +1,175 @@
+# Spec: Walk Into Old Photos
+
+Status: v0.3 (2026-11-27), simplified scope. Owner of this file: Lefia.
+
+## 1. Goal
+
+Input one old photo. Output a ~3 s video in which a virtual camera moves gently through the scene,
+optionally with background elements (trees, water, clouds) moving. **The person in the photo is never
+altered by a generative model**: faces stay exactly as in the original.
+
+Everything uses resources available online: public-domain / openly licensed old photos and public
+datasets. No private photos, no recordings, no user study.
+
+Deliverables:
+
+1. USR competition entry (2026-12-04): Chinese write-up + AI-use statement + videos + code.
+2. Course final report and presentation (date TBD): method + Experiments 1 and 2.
+
+## 2. Scope and priorities
+
+| Priority | Item | Target date |
+| --- | --- | --- |
+| P0 (MVP) | 2.5D mode end-to-end (M1→M2→M3→M4→M6) on the golden photo | 2026-11-29 |
+| P0 | Same pipeline on 10–15 public photos (floor 6) | 2026-12-02 night |
+| P0 | Code freeze; Chinese write-up + AI-use statement | 2026-12-03 |
+| P1 | Dynamic mode on 2–3 photos: M5 with SVD (procedural as fallback) | 2026-12-02 night, else after submission |
+| P1 | Experiment 1 (three versions) and Experiment 2 (NYU aging) | 2026-12-10 |
+| P1 | SAM 2 mask refinement in M3 | 2026-11-29 |
+| P2 | Real-ESRGAN, demo UI | when time allows |
+| Out of scope | User study with elders, private family photos, audio/stories, memory book, colorization, face restoration, face animation, BOPBL scratch removal | — |
+
+**Compute.** Lefia has Google AI Pro with ~200 Colab compute units. Use an L4 (or A100 for SVD batches);
+CPU or T4 is enough for everything except SVD. Check remaining units before long runs and log GPU type
+and runtime in the Handoff note.
+
+## 3. Data
+
+- Source: public-domain or openly licensed old photos that show at least one person, e.g.
+  Wikimedia Commons (public domain / CC0 / CC BY), Library of Congress, Smithsonian Open Access.
+  Prefer black-and-white or faded prints with people outdoors (trees, water, sky help dynamic mode).
+- Each photo lives in `samples/<id>/` (committed) with `original.png` and `source.json`
+  (schema in `docs/interfaces.md`). A photo without a valid `source.json` is not processed.
+- One of them is the golden sample `samples/golden/`, used by tests and as the first target for
+  every task.
+- NYU Depth V2 official test split (654 images) for Experiment 2.
+
+## 4. Modes
+
+- `25d`: background static, camera moves. Skips M5.
+- `dynamic`: as `25d`, but the background texture per frame comes from M5.
+- Both produce N frames (default 25 at 8 fps ≈ 3 s).
+
+## 5. Module requirements
+
+Each module is `src/mX_*.py` exposing `run(photo_dir: Path, cfg: dict) -> None` and reads/writes only
+the files listed for it in `docs/interfaces.md`. `run.py --photo <id>` copies `samples/<id>/` inputs
+into `photos/<id>/` (gitignored) and runs there. Every module appends one entry to `meta.json` via
+`append_meta()`. GPU modules free their model at the end of `run()`.
+
+### M1 Prepare
+- Scale so the long side ≤ `m1.max_long_side` (1536 px), convert to 3-channel RGB uint8.
+- Crop at most 7 px from bottom/right so H and W are multiples of 8 (H.264 and LaMa friendly; keeps
+  `cx, cy` valid).
+- Optional light denoise (`m1.denoise`). Real-ESRGAN ×2 only if enabled (`m1.esrgan: true`, P2) and
+  input long side < 1536 px.
+
+### M2 Depth
+- Default `m2.model: depthpro` (Depth Pro): metric depth + focal length → `depth.npy` (meters), `K.json`.
+- Fallback `m2.model: depth_anything_v2` (relative inverse depth `disp`):
+  1. `p2, p98` = 2nd / 98th percentile of `disp`; if `p98 - p2 < 1e-6`, use constant depth `far_m`.
+  2. `s = clip((disp - p2) / (p98 - p2), 0, 1)`.
+  3. `1/depth = 1/far_m + s · (1/near_m − 1/far_m)`, so depth ∈ [`near_m`, `far_m`] = [1.5, 15] m.
+  4. `K` from horizontal FOV `m2.fov_deg` (55°), `cx, cy` = image center; `K.json.source = "fov"`.
+
+### M3 Segment
+- YOLOv8-seg, class `person`, confidence ≥ `m3.yolo_conf` (0.4); union of all person masks.
+- Soft alpha: feather the binary mask by `m3.feather_px` (Gaussian). Interior stays 255.
+- No person found → all-zero `person_alpha.png` (pipeline continues, person layer skipped).
+- Then refine with SAM 2 using the YOLO boxes as prompts (`m3.refine: sam2`, default), via ultralytics
+  (`SAM("sam2_b.pt")`), so no separate SAM 2 install. If SAM 2 fails, fall back to the YOLO mask.
+
+### M4 Inpaint
+- `mask = dilate_person_mask(person_alpha, m4.dilate_px)` (shared helper).
+- RGB: `simple-lama-inpainting` → `bg_rgb.png`.
+- Depth: `cv2.inpaint` (Telea) on depth inside `mask`, then `np.maximum(bg_depth, depth)` where
+  `person_alpha >= 128` → `bg_depth.npy`. Outside `mask`, `bg_depth == depth`.
+
+### M5 Background motion (dynamic mode only)
+- Input `motion_mask.png` from `samples/<id>/` (hand-drawn, any size; M5 resizes it with
+  nearest-neighbour to (H, W)). M5 then removes any overlap with the dilated person mask:
+  `motion_mask &= ~dilated_person_mask`.
+- Default `m5.method: procedural` (no GPU): one flow direction for the whole mask,
+  `m5.flow_px = [dx, dy]` pixels per loop. Frame i: two copies of `bg_rgb.png` displaced along the
+  flow by phases `i/N` and `i/N + 0.5` (via `cv2.remap`, wrap-around), cross-faded with a triangle
+  weight so the loop is seamless.
+- `m5.method: svd` (preferred once T16 clears the license): Stable Video Diffusion img2vid-xt
+  (diffusers) on `bg_rgb.png` resized to fit 1024×576 (long side 1024, orientation kept, sides
+  multiples of 64), `motion_bucket_id` low (`m5.svd_motion_bucket_id`, 40), fixed seed. SVD gives 25
+  frames; take the first N (pad by ping-pong if N > 25), resize back to (H, W), composite the same way.
+  `enable_model_cpu_offload()` on GPUs under 24 GB.
+- Compositing, inward-only feathering:
+  `w = clip(distanceTransform(motion_mask) / m5.feather_px, 0, 1)`,
+  `frame = w · moved + (1 − w) · bg_rgb`. Where `motion_mask == 0`, pixels are bitwise `bg_rgb.png`.
+
+### M6 Virtual camera + compositing (core CV part)
+
+**Coordinates.** OpenCV axes: `+X` right, `+Y` down, `+Z` forward. World = camera 0. Frame i pose
+(camera-from-world): `X_i = R_i X_0 + t_i`, stored in `poses.npy`. Moving forward by `dz` gives
+`t_z = −dz`.
+
+**Intrinsics.** `K` from `K.json`. Output `K_out` = `K` with `fx, fy` × `camera.zoom_factor`
+(default 1.08), same `cx, cy`. Both layers render with `K_out` (no post-hoc crop), so frame 0 is the
+input zoomed by `zoom_factor`.
+
+**Reference depth.** `d` = median of `depth.npy` where `person_alpha >= 128`. No person →
+`d` = 20th percentile of `depth.npy`, clipped to [1.0, 10.0] m. Amplitude `A = camera.max_translation_ratio · d`.
+
+**Camera paths** (`i = 0 … N−1`; if N = 1, the only pose is identity):
+- `dolly_in`: `u = i/(N−1)`, `s = 3u² − 2u³` (smoothstep), `R_i = I`, `t_i = (0, 0, −A·s)`.
+- `pan_lr`: `R_i = I`, `t_i = (−A·sin(2πi/N), 0, 0)`.
+- `orbit_small`: `θ_i = camera.max_angle_rad · sin(2πi/N)`,
+  `R_y(θ) = [[cos θ, 0, sin θ], [0, 1, 0], [−sin θ, 0, cos θ]]`, `R_i = R_y(θ_i)`, `t_i = (I − R_i)P`,
+  where `P = (0, 0, d)` (rotation about a vertical axis through the subject depth on the optical axis).
+
+**Background layer.** Unproject `bg_depth.npy` with `K` on a grid of stride `m6.mesh_stride` (2) to a
+triangle mesh. Drop a triangle whose max/min vertex depth ratio > `m6.depth_break_ratio`
+(1.15, tunable starting value). Project with `K_out[R_i | t_i]`, rasterize with a z-buffer
+(`numba` allowed for the raster loop only; camera model, projection and homography in plain NumPy).
+Fill small holes with `cv2.inpaint` (Telea). Texture = `bg_rgb.png` (25d) or `bg_frames/i` (dynamic).
+
+**Person layer.** Plane `nᵀX_0 = d`, `n = (0, 0, 1)ᵀ`. Homography from input to frame i:
+`H_i = K_out (R_i + t_i nᵀ / d) K⁻¹`. Warp `restored.png` (`BORDER_REPLICATE`) and
+`person_alpha.png` (`BORDER_CONSTANT`, 0) with `cv2.warpPerspective`, bilinear. Skip if alpha is all zero.
+
+**Composite.** `frame = α·person + (1 − α)·background`, α = warped alpha / 255.
+
+**Output.** `render_frames(photo_dir, cfg)` returns uint8 (N, H, W, 3) RGB pre-encode frames, without
+the label. `run()` burns `m6.label_text` ("部分畫面為 AI 生成") into the bottom-right of every frame in
+dynamic mode only (Pillow, font `m6.label_font`; if the font path is empty or missing, use Pillow's
+default font and the English text "Partly AI-generated"), then encodes H.264 yuv420p, `cfg.fps`, crf
+`m6.crf` (18). Always writes `camera.json` (effective camera settings) and `poses.npy`.
+
+**Known limitations.** Objects in front of the person are flattened onto the person plane or the
+background; several people at different depths share one plane.
+
+## 6. Evaluation (public data only)
+
+**Exp 1, three versions** on the 10–15 public photos, same N and camera path:
+(a) full-generative baseline: SVD img2vid on the whole `restored.png` (allowed because the photos are
+public; this is the only place a person enters a generative model, see `AGENTS.md` rule 1);
+(b) `25d`; (c) `dynamic`. If SVD cannot run, (a) is reported as not run.
+- Face fidelity: ArcFace (insightface) cosine similarity of each frame's face vs the input face; mean/min.
+- Person-region change: acceptance criterion 3 measure. Expected ≈ 0 for (b) and (c).
+- Stability: RAFT warping error between consecutive frames.
+
+**Exp 2, aging vs depth:** NYU Depth V2 test split. Conditions: clean vs aged (grayscale/sepia,
+contrast fade, grain, blur, scratch overlay, JPEG; fixed seed). Models: Depth Pro, Depth Anything V2.
+Metrics: AbsRel, δ<1.25 (median-scaled for the relative model). Ablation: one aging type at a time.
+
+## 7. Acceptance criteria (MVP)
+
+1. `python run.py --photo golden --mode 25d` produces `photos/golden/out_25d.mp4` with no manual step.
+2. `pytest` passes: every intermediate file matches `docs/interfaces.md`.
+3. Person-region test on golden, forward warp only: for each frame i, `P_i = warp(restored.png, H_i)`,
+   `A_i = warp(person_alpha, H_i)`, core = (`A_i >= 250`) eroded by `eval.core_erode_px` (5).
+   Mean absolute difference over all 3 channels, in 0–255 units, between `render_frames()[i]` and
+   `P_i` inside the core < `eval.person_diff_threshold` (3). Skipped if golden has no person.
+4. At least 6 (target 10–15) public photos have `out_25d.mp4` by 2026-12-02 night.
+5. Git tracks no file under `photos/`, `outputs/`, `weights/`, and no `*.mp4`, `*.pt`, `*.pth`,
+   `*.ckpt`, `*.safetensors`, `*.onnx`.
+
+## 8. Open questions
+- Course final presentation date and report format.
+- SVD license (Stability AI Community License) vs the competition's IP-transfer clause (TASKS T16).
+- Is a ≥ 16 GB GPU available beyond Colab?

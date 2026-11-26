@@ -1,0 +1,25 @@
+# working files and outputs — never commit
+photos/
+outputs/
+*.mp4
+
+# model weights and caches
+weights/
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+.cache/
+
+# datasets
+data/nyu/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/

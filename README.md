@@ -1,0 +1,22 @@
+# Walk Into Old Photos
+
+Turn an old photo into a short video where the camera moves through the scene and the background can
+come alive, without ever changing the person's face. Uses public-domain photos and public datasets.
+Computer Vision final project, Group 3 · USR competition entry.
+
+- Pick something to do: [`TASKS.md`](TASKS.md)
+- What we build and acceptance criteria: [`docs/spec.md`](docs/spec.md)
+- File contract and config: [`docs/interfaces.md`](docs/interfaces.md)
+- Why things are the way they are: [`docs/decisions.md`](docs/decisions.md)
+- Background (course, competition): [`docs/context/project-background.md`](docs/context/project-background.md)
+- Using an AI agent? It reads [`AGENTS.md`](AGENTS.md) (Claude Code via `CLAUDE.md`).
+
+## Quick start
+
+Not runnable yet; task T1 creates `run.py` and `requirements.txt`.
+
+```bash
+pip install -r requirements.txt
+python run.py --photo golden --mode 25d
+pytest -q
+```
