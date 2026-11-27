@@ -4,6 +4,7 @@ One line of context per decision. Newest first. Agents: do not reverse these wit
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-27 | Use uv (`pyproject.toml` + `uv.lock`) instead of pip + `requirements.txt` | One lock file gives everyone the same versions; fast installs; `uv run` needs no manual venv activation |
 | 2026-11-27 | Tasks move from `TASKS.md` to Backlog.md (`backlog/tasks/`, one file per task, edited only via the CLI); applied review files removed | Specs stay stable while task status changes; per-task files avoid edit conflicts; web board for humans, CLI for agents |
 | 2026-11-27 | SAM 2 (via ultralytics) back in M3 by default; SVD back as the preferred M5 method (procedural stays as fallback); Real-ESRGAN stays P2 | Lefia has ~200 Colab compute units (Google AI Pro), so GPU is not the bottleneck; both are a few lines with ultralytics / diffusers |
 | 2026-11-27 | **Scope simplified**: public-domain / openly licensed photos only; no user study, no private photos, no audio/stories, no memory book (old M0 and M7 removed); `consent.json` replaced by `source.json` | Keep the architecture as simple as possible and doable from online resources in 7 days |

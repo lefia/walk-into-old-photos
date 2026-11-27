@@ -30,7 +30,7 @@ Read before working:
    or family photos. Never commit `photos/`, `outputs/`, model weights, or videos.
 4. **Work by task.** Pick a To Do task whose dependencies are Done; set it In Progress with your
    name as assignee before starting; touch only the files that task needs. Shared files (`run.py`,
-   `src/common/`, `configs/default.yaml`) belong to T-01/integration: ask before changing them. Pin exact versions in `requirements.txt`.
+   `src/common/`, `configs/default.yaml`) belong to T-01/integration: ask before changing them. Add packages with `uv add <pkg>` (never edit `uv.lock` by hand); commit `pyproject.toml` and `uv.lock` together.
 5. **Label AI content.** Dynamic-mode videos carry the burned-in label (M6). Do not remove it.
 6. **Leave a trail.** When you stop, update the task with implementation notes: what is done, what
    is missing, what you tried. If it is not finished, move it back to To Do so anyone can continue. If you made a choice someone could undo by accident, add it to
@@ -39,15 +39,16 @@ Read before working:
 ## Commands
 
 ```bash
-pip install -r requirements.txt            # Python 3.10
-python run.py --photo golden --mode 25d    # copies samples/golden/ → photos/golden/, runs there
-python run.py --photo golden --mode dynamic
-python run.py --photo golden --only m4     # one module
-python run.py --all --mode 25d             # every samples/<id>/, videos → outputs/videos/
-pytest -q                                  # must pass before you mark a task done
+uv sync                                    # Python >= 3.10 (Colab has 3.12), env from uv.lock
+uv run python run.py --photo golden --mode 25d    # copies samples/golden/ → photos/golden/, runs there
+uv run python run.py --photo golden --mode dynamic
+uv run python run.py --photo golden --only m4     # one module
+uv run python run.py --all --mode 25d             # every samples/<id>/, videos → outputs/videos/
+uv run pytest -q                                  # must pass before you mark a task done
 ```
 
-(`run.py`, `src/`, and `requirements.txt` are created by T-01. If missing, start with T-01.)
+Colab: `!pip install -q uv` then `!uv pip install --system -e .` (keeps Colab's own CUDA torch).
+(`run.py`, `src/`, `pyproject.toml` and `uv.lock` are created by T-01. If missing, start with T-01.)
 
 ## Layout
 

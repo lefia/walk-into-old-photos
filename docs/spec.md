@@ -159,8 +159,8 @@ Metrics: AbsRel, δ<1.25 (median-scaled for the relative model). Ablation: one a
 
 ## 7. Acceptance criteria (MVP)
 
-1. `python run.py --photo golden --mode 25d` produces `photos/golden/out_25d.mp4` with no manual step.
-2. `pytest` passes: every intermediate file matches `docs/interfaces.md`.
+1. `uv run python run.py --photo golden --mode 25d` produces `photos/golden/out_25d.mp4` with no manual step.
+2. `uv run pytest` passes: every intermediate file matches `docs/interfaces.md`.
 3. Person-region test on golden, forward warp only: for each frame i, `P_i = warp(restored.png, H_i)`,
    `A_i = warp(person_alpha, H_i)`, core = (`A_i >= 250`) eroded by `eval.core_erode_px` (5).
    Mean absolute difference over all 3 channels, in 0–255 units, between `render_frames()[i]` and

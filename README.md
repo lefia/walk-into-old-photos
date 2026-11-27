@@ -14,10 +14,10 @@ Computer Vision final project, Group 3 · USR competition entry.
 
 ## Quick start
 
-Not runnable yet; task T-01 creates `run.py` and `requirements.txt`.
+Not runnable yet; task T-01 creates `run.py` and `pyproject.toml`. Needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
-pip install -r requirements.txt
-python run.py --photo golden --mode 25d
-pytest -q
+uv sync                                   # creates .venv from uv.lock
+uv run python run.py --photo golden --mode 25d
+uv run pytest -q
 ```
