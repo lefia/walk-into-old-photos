@@ -4,7 +4,8 @@ Turn an old photo into a short video where the camera moves through the scene an
 come alive, without ever changing the person's face. Uses public-domain photos and public datasets.
 Computer Vision final project, Group 3 · USR competition entry.
 
-- Pick something to do: [`TASKS.md`](TASKS.md)
+- Pick something to do: `backlog browser` (web board) or `backlog task list` — tasks live in [`backlog/tasks/`](backlog/tasks/).
+  Install once: `npm i -g backlog.md` (or see https://github.com/MrLesk/Backlog.md)
 - What we build and acceptance criteria: [`docs/spec.md`](docs/spec.md)
 - File contract and config: [`docs/interfaces.md`](docs/interfaces.md)
 - Why things are the way they are: [`docs/decisions.md`](docs/decisions.md)
@@ -13,7 +14,7 @@ Computer Vision final project, Group 3 · USR competition entry.
 
 ## Quick start
 
-Not runnable yet; task T1 creates `run.py` and `requirements.txt`.
+Not runnable yet; task T-01 creates `run.py` and `requirements.txt`.
 
 ```bash
 pip install -r requirements.txt

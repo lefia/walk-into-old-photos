@@ -93,7 +93,7 @@ into `photos/<id>/` (gitignored) and runs there. Every module appends one entry 
   `m5.flow_px = [dx, dy]` pixels per loop. Frame i: two copies of `bg_rgb.png` displaced along the
   flow by phases `i/N` and `i/N + 0.5` (via `cv2.remap`, wrap-around), cross-faded with a triangle
   weight so the loop is seamless.
-- `m5.method: svd` (preferred once T16 clears the license): Stable Video Diffusion img2vid-xt
+- `m5.method: svd` (preferred once T-16 clears the license): Stable Video Diffusion img2vid-xt
   (diffusers) on `bg_rgb.png` resized to fit 1024×576 (long side 1024, orientation kept, sides
   multiples of 64), `motion_bucket_id` low (`m5.svd_motion_bucket_id`, 40), fixed seed. SVD gives 25
   frames; take the first N (pad by ping-pong if N > 25), resize back to (H, W), composite the same way.
@@ -171,5 +171,5 @@ Metrics: AbsRel, δ<1.25 (median-scaled for the relative model). Ablation: one a
 
 ## 8. Open questions
 - Course final presentation date and report format.
-- SVD license (Stability AI Community License) vs the competition's IP-transfer clause (TASKS T16).
+- SVD license (Stability AI Community License) vs the competition's IP-transfer clause (task T-16).
 - Is a ≥ 16 GB GPU available beyond Colab?

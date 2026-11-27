@@ -1,0 +1,28 @@
+---
+id: T-02
+title: Collect public old photos
+status: To Do
+assignee: []
+created_date: '2026-11-27T06:30:38Z'
+labels:
+  - data
+milestone: m-0
+dependencies: []
+references:
+  - docs/interfaces.md
+priority: high
+ordinal: 2000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Find 10-15 public-domain or openly licensed old photos with people (Wikimedia Commons, Library of Congress, Smithsonian Open Access). Prefer outdoor scenes with trees, water or sky. No code needed. See docs/spec.md section 3 and the source.json schema in docs/interfaces.md.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 samples/golden/ has original.png and a valid source.json
+- [ ] #2 9-14 more samples/<id>/ folders, each with original.png and source.json
+- [ ] #3 At least 3 photos have trees/water/sky and a hand-drawn motion_mask.png
+<!-- AC:END -->

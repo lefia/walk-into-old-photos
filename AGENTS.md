@@ -11,7 +11,8 @@ so faces stay exactly as in the original. Computer Vision course final project +
 
 Read before working:
 
-1. `TASKS.md` — pick a task, read its "Done when" and Handoff notes
+1. Backlog — run `backlog task list --plain`, pick a task, `backlog task view <id> --plain`
+   (acceptance criteria + notes from whoever worked on it before)
 2. `docs/spec.md` — what to build (your module's section)
 3. `docs/interfaces.md` — file contract and config keys (the most important file)
 4. `docs/decisions.md` — why things are the way they are
@@ -22,16 +23,17 @@ Read before working:
    `restored.png` and warped by a plane homography only. The single exception is the Exp 1(a)
    evaluation baseline in `eval/`, which runs SVD on whole public photos to show what goes wrong.
 2. **Follow `docs/interfaces.md` exactly.** To change file names, dtypes, units, or config keys,
-   propose it in `TASKS.md` → "Interface change proposals" and wait for Lefia's approval. Do not
-   reverse a `docs/decisions.md` entry without asking.
+   create a Backlog task labelled `interface-change` assigned to @Lefia and wait for her approval.
+   Then update `docs/interfaces.md`, `configs/default.yaml`, tests, and `docs/decisions.md` together.
+   Do not reverse a `docs/decisions.md` entry without asking.
 3. **Public data only.** Photos must have a `source.json` with an allowed license. Do not add private
    or family photos. Never commit `photos/`, `outputs/`, model weights, or videos.
-4. **Work by task.** Claim a task in `TASKS.md` before starting; touch only the files that task needs.
-   Shared files (`run.py`, `src/common/`, `configs/default.yaml`) belong to T1/integration: ask before
-   changing them. Pin exact versions in `requirements.txt`.
+4. **Work by task.** Pick a To Do task whose dependencies are Done; set it In Progress with your
+   name as assignee before starting; touch only the files that task needs. Shared files (`run.py`,
+   `src/common/`, `configs/default.yaml`) belong to T-01/integration: ask before changing them. Pin exact versions in `requirements.txt`.
 5. **Label AI content.** Dynamic-mode videos carry the burned-in label (M6). Do not remove it.
-6. **Leave a trail.** When you stop, update the task's status and add a Handoff note: what is done,
-   what is missing, what you tried. If you made a choice someone could undo by accident, add it to
+6. **Leave a trail.** When you stop, update the task with implementation notes: what is done, what
+   is missing, what you tried. If it is not finished, move it back to To Do so anyone can continue. If you made a choice someone could undo by accident, add it to
    `docs/decisions.md`.
 
 ## Commands
@@ -45,7 +47,7 @@ python run.py --all --mode 25d             # every samples/<id>/, videos → out
 pytest -q                                  # must pass before you mark a task done
 ```
 
-(`run.py`, `src/`, and `requirements.txt` are created by T1. If missing, start with T1.)
+(`run.py`, `src/`, and `requirements.txt` are created by T-01. If missing, start with T-01.)
 
 ## Layout
 
@@ -60,7 +62,8 @@ tests/                 # run on photos/golden/
 samples/<id>/          # public inputs (committed): original.png, source.json, [motion_mask.png]
 photos/<id>/           # working files (gitignored)
 outputs/               # videos and demo page (gitignored)
-docs/                  # spec, interfaces, decisions, reviews, context
+docs/                  # spec, interfaces, decisions, context
+backlog/               # tasks and milestones; edit only through the `backlog` CLI
 ```
 
 ## How to work
@@ -71,7 +74,7 @@ docs/                  # spec, interfaces, decisions, reviews, context
 - M6 is graded as the course's CV content: write K[R|t], back-projection, and the plane homography in
   plain NumPy/OpenCV. `numba` is allowed only for the z-buffer raster loop.
 - GPU = Colab (Lefia has ~200 compute units; L4 for most work, A100 only for SVD batches). GPU modules end `run()` with `del model; gc.collect(); torch.cuda.empty_cache()`.
-  Report runtime in your Handoff note.
+  Report GPU type and runtime in the task notes.
 - Reviews from other agents go to `docs/reviews/YYYY-MM-DD-<agent>-<topic>.md`. Do not apply a
   review's suggestions without the human's go-ahead.
 
@@ -80,3 +83,27 @@ docs/                  # spec, interfaces, decisions, reviews, context
 Code, comments, and repo docs in English (two teammates do not read Chinese).
 The USR competition write-up is in Traditional Chinese (Taiwan).
 Chat with each teammate in the language they write to you in.
+
+<!-- BACKLOG.MD GUIDELINES START -->
+<!-- backlog.md-instructions-version: 1.57.4 -->
+<CRITICAL_INSTRUCTION>
+
+## Backlog.md Workflow
+
+This project uses Backlog.md for task and project management.
+
+**At the beginning of each conversation in this project, run `backlog instructions overview` before answering or taking action. Re-read it only if you have not read it yet in the current conversation.**
+
+Use the overview to decide whether to search, read, create, or update Backlog tasks.
+
+Before task lifecycle actions, read the matching detailed guide:
+- `backlog instructions task-creation` before creating or splitting tasks
+- `backlog instructions task-execution` before planning, changing status or assignee, adding a plan or implementation notes, or implementing task work
+- `backlog instructions task-finalization` before checking acceptance criteria, writing final summaries, or moving tasks to terminal statuses
+
+Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
+
+Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
+
+</CRITICAL_INSTRUCTION>
+<!-- BACKLOG.MD GUIDELINES END -->

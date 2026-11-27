@@ -6,7 +6,7 @@ Context for humans and agents (as of 2026-11-27).
 
 - Computer Vision (taught in English), 2026–27 first semester (ROC 115-1).
 - Final project, Group 3, 5 members: 方廷原, 邱晏鈞, Lefia, Petlu Linu Zenas Paul,
-  Lonappan Dhandapani Logesh. Work is organized by task (`TASKS.md`), not by person.
+  Lonappan Dhandapani Logesh. Work is organized by task (Backlog.md, `backlog/tasks/`), not by person.
 - Proposal presented 2026-11-11. Since then the scope was simplified (see `docs/decisions.md`,
   2026-11-27): no user study, no private photos, public resources only.
 

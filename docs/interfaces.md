@@ -2,7 +2,7 @@
 
 Every module reads and writes only files inside the `photo_dir` it is given (`photos/<id>/`).
 Tests in `tests/` check this contract on `photos/golden/`. To change it, follow rule 2 in
-`AGENTS.md`: propose in `TASKS.md`, get approval from the integration owner (Lefia), then update this
+`AGENTS.md`: propose as a Backlog task labelled `interface-change`, get approval from the integration owner (Lefia), then update this
 file, `configs/default.yaml`, `tests/`, and `docs/decisions.md` in the same change.
 
 ## Inputs: `samples/<id>/` (committed, public photos only)
