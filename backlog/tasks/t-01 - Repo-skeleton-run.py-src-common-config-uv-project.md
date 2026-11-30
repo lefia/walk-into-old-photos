@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T06:30:16Z'
-updated_date: '2026-11-30T07:38:12Z'
+updated_date: '2026-11-30T08:45:02Z'
 labels:
   - integration
 milestone: m-0
@@ -27,7 +27,7 @@ Create run.py (CLI chaining M1..M6, --photo/--all/--mode/--only), src/common/io.
 - [x] #1 run.py copies samples/<id>/ into photos/<id>/ and refuses a missing or invalid source.json
 - [ ] #2 uv run python run.py --photo golden --only m1 runs (M1 may be a stub)
 - [x] #3 uv run pytest runs
-- [ ] #4 uv sync works from a fresh clone; uv pip install --system -e . works in Colab
+- [ ] #4 uv sync works from a fresh clone on the lab GPU server and torch sees the GPU (uv run python -c 'import torch; print(torch.cuda.is_available())')
 <!-- AC:END -->
 
 ## Implementation Plan

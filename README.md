@@ -23,4 +23,5 @@ uv run python run.py --photo golden --mode 25d
 uv run pytest -q
 ```
 
-Colab (keeps Colab's CUDA torch): `!pip install -q uv` then `!uv pip install --system -e .`
+GPU work runs on the lab GPU server (`uv sync`, then `CUDA_VISIBLE_DEVICES=<id> uv run ...`).
+Colab fallback: `!pip install -q uv` then `!uv pip install --system -e .` (keeps Colab's CUDA torch).

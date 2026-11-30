@@ -39,7 +39,7 @@ Read before working:
 ## Commands
 
 ```bash
-uv sync                                    # Python >= 3.10 (Colab has 3.12), env from uv.lock
+uv sync                                    # Python >= 3.10, env from uv.lock (lab GPU server or your PC)
 uv run python run.py --photo golden --mode 25d    # copies samples/golden/ → photos/golden/, runs there
 uv run python run.py --photo golden --mode dynamic
 uv run python run.py --photo golden --only m4     # one module
@@ -47,7 +47,9 @@ uv run python run.py --all --mode 25d             # every samples/<id>/, videos 
 uv run pytest -q                                  # must pass before you mark a task done
 ```
 
-Colab: `!pip install -q uv` then `!uv pip install --system -e .` (keeps Colab's own CUDA torch).
+Lab GPU server (default for GPU work): `git clone` the repo, then `uv sync`; pick a free GPU with
+`CUDA_VISIBLE_DEVICES=<id> uv run python run.py ...` (check `nvidia-smi` first, the server is shared).
+Colab (fallback only): `!pip install -q uv` then `!uv pip install --system -e .` (keeps Colab's CUDA torch).
 (`run.py`, `src/`, `pyproject.toml` and `uv.lock` are created by T-01. If missing, start with T-01.)
 
 ## Layout
@@ -74,8 +76,9 @@ backlog/               # tasks and milestones; edit only through the `backlog` C
 - Images and arrays only through `src/common/io.py`.
 - M6 is graded as the course's CV content: write K[R|t], back-projection, and the plane homography in
   plain NumPy/OpenCV. `numba` is allowed only for the z-buffer raster loop.
-- GPU = Colab (Lefia has ~200 compute units; L4 for most work, A100 only for SVD batches). GPU modules end `run()` with `del model; gc.collect(); torch.cuda.empty_cache()`.
-  Report GPU type and runtime in the task notes.
+- GPU = the lab GPU server (team decision 2026-11-30); Colab only as fallback when the server is
+  busy or down. Never copy `photos/`, weights or videos into git. GPU modules end `run()` with
+  `del model; gc.collect(); torch.cuda.empty_cache()`. Report GPU type and runtime in the task notes.
 - Reviews from other agents go to `docs/reviews/YYYY-MM-DD-<agent>-<topic>.md`. Do not apply a
   review's suggestions without the human's go-ahead.
 

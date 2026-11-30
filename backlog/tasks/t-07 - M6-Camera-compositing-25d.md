@@ -4,7 +4,7 @@ title: M6 Camera + compositing (25d)
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T07:24:59Z'
+updated_date: '2026-11-30T08:45:03Z'
 labels:
   - module
 milestone: m-0
@@ -37,6 +37,14 @@ created: 2026-11-30T07:24:59Z
 ---
 
 2026-11-30: 12/04 entry uses dolly_in and pan_lr only; orbit_small optional after submission.
+
+---
+
+created: 2026-11-30T08:45:03Z
+
+---
+
+How to start: M6 is CPU (NumPy + numba), no GPU needed. Encode with imageio_ffmpeg.write_frames(path, (W, H), fps=cfg['fps'], codec='libx264', pix_fmt_out='yuv420p', output_params=['-crf', str(cfg['m6']['crf'])]); call .send(None) first, then .send(frame.tobytes()) per RGB uint8 frame, then .close(). Label font: download Noto Sans TC (OFL) into weights/fonts/ (gitignored) and set m6.label_font in your local config; empty falls back to the English label. Build render_frames() first and test acceptance criterion 3 on it before encoding.
 
 ---
 <!-- COMMENTS:END -->
