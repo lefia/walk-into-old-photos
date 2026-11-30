@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@Lefia'
 created_date: '2026-11-30T06:58:15Z'
-updated_date: '2026-11-30T07:24:59Z'
+updated_date: '2026-11-30T07:38:12Z'
 due_date: '2026-12-01'
 labels:
   - interface-change
@@ -25,7 +25,7 @@ Approved scope change 2026-11-30 (Lefia). (1) New optional input samples/<id>/al
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Lefia approves the album.json schema
-- [ ] #2 docs/interfaces.md, docs/spec.md and docs/decisions.md describe album.json consistently
-- [ ] #3 run.py rejects CC BY-SA in source.json (T-01 implements)
+- [x] #1 Lefia approves the album.json schema
+- [x] #2 docs/interfaces.md, docs/spec.md and docs/decisions.md describe album.json consistently
+- [x] #3 run.py rejects CC BY-SA in source.json (T-01 implements)
 <!-- AC:END -->

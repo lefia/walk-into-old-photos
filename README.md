@@ -14,10 +14,13 @@ Computer Vision final project, Group 3 · USR competition entry.
 
 ## Quick start
 
-Not runnable yet; task T-01 creates `run.py` and `pyproject.toml`. Needs [uv](https://docs.astral.sh/uv/).
+Needs [uv](https://docs.astral.sh/uv/). M1 works; M2–M6 raise `NotImplementedError` until their tasks
+(T-04 … T-07, T-10) land. `samples/golden/` arrives with T-02.
 
 ```bash
 uv sync                                   # creates .venv from uv.lock
 uv run python run.py --photo golden --mode 25d
 uv run pytest -q
 ```
+
+Colab (keeps Colab's CUDA torch): `!pip install -q uv` then `!uv pip install --system -e .`

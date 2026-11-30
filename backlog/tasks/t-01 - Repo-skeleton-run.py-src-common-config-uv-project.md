@@ -1,10 +1,11 @@
 ---
 id: T-01
 title: 'Repo skeleton: run.py, src/common, config, uv project'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-27T06:30:16Z'
-updated_date: '2026-11-27T06:48:29Z'
+updated_date: '2026-11-30T07:38:12Z'
 labels:
   - integration
 milestone: m-0
@@ -23,8 +24,32 @@ Create run.py (CLI chaining M1..M6, --photo/--all/--mode/--only), src/common/io.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 run.py copies samples/<id>/ into photos/<id>/ and refuses a missing or invalid source.json
+- [x] #1 run.py copies samples/<id>/ into photos/<id>/ and refuses a missing or invalid source.json
 - [ ] #2 uv run python run.py --photo golden --only m1 runs (M1 may be a stub)
-- [ ] #3 uv run pytest runs
+- [x] #3 uv run pytest runs
 - [ ] #4 uv sync works from a fresh clone; uv pip install --system -e . works in Colab
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. uv project (hatchling, package src), core deps only: numpy, opencv-python-headless, pillow, pyyaml, numba, imageio-ffmpeg, torch lower bound; pytest dev.
+2. configs/default.yaml exactly as docs/interfaces.md.
+3. src/common: io.py (signatures from interfaces), masks.py, config.py (load + deep-merge samples/<id>/config.yaml).
+4. run.py: --photo/--all/--mode/--only; copies samples/<id>/ to photos/<id>/, validates source.json (PD/CC0/CC BY), runs modules lazily, --all collects videos into outputs/videos/.
+5. Module stubs m2..m6 raising NotImplementedError naming their task; m1 minimal working (resize, RGB, crop to /8) so --only m1 runs.
+6. Tests with a synthetic sample (no photo needed): run.py checks, io round-trips, masks, config merge, m1 shape rules.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Done on branch claude/project-thread-qezewy (2026-11-30, cloud container, no GPU):
+- pyproject.toml (hatchling, package 'src') + uv.lock. Core deps only: numpy, opencv-python-headless, pillow, pyyaml, numba, imageio-ffmpeg, torch>=2.1 (lower bound). pytest is a dev dep. Module-specific packages (ultralytics, simple-lama-inpainting, Depth Pro from git, diffusers) are left to their tasks: add them with uv add in T-04/T-05/T-06/T-17. Heads-up: simple-lama-inpainting has historically pinned old pillow/numpy; check the lock resolves when T-06 adds it.
+- configs/default.yaml copied verbatim from docs/interfaces.md.
+- src/common: io.py (interfaces signatures; load_rgb handles gray/RGBA/16-bit), masks.py (dilate_person_mask), config.py (load_config + deep_merge with samples/<id>/config.yaml).
+- run.py: --photo/--all/--mode/--only (comma list). Validates source.json keys and licence (PD/CC0/CC BY, per T-18), copies original.png, source.json, motion_mask.png, config.yaml, album.json into photos/<id>/. Dynamic mode without motion_mask.png is refused. --all keeps going on failure and copies out_<mode>.mp4 to outputs/videos/<id>_<mode>.mp4.
+- Modules: m1 minimal working (resize, RGB, crop to /8, optional denoise); m2..m6 are stubs that raise NotImplementedError naming their task; m6 also has a render_frames stub.
+- tests/: 22 tests on a synthetic sample (run.py checks, io round-trips, masks, config merge, m1 shape rules). uv run pytest: 22 passed.
+Open: AC2 verified only on a synthetic sample because samples/golden/ does not exist yet (T-02); the container cannot reach Wikimedia. AC4: uv sync verified here (Python 3.13); the Colab command uv pip install --system -e . is not yet tested.
+<!-- SECTION:NOTES:END -->
