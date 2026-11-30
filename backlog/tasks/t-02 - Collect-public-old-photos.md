@@ -1,10 +1,11 @@
 ---
 id: T-02
 title: Collect public old photos
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@Lefia'
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T08:58:52Z'
+updated_date: '2026-11-30T09:17:06Z'
 labels:
   - data
 milestone: m-0
