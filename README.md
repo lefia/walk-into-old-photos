@@ -16,18 +16,18 @@ Computer Vision final project, Group 3 · USR competition entry.
 
 ```mermaid
 flowchart LR
-    subgraph IN["samples/&lt;id&gt;/ (committed, public photos only)"]
+    subgraph IN["samples/ID/ (committed, public photos only)"]
         O[original.png]
         S[source.json<br/>PD / CC0 / CC BY]
         MM[motion_mask.png<br/>dynamic only]
         AJ[album.json<br/>optional]
     end
 
-    RUN{{run.py<br/>checks source.json,<br/>copies to photos/&lt;id&gt;/}}
+    RUN{{run.py<br/>checks source.json,<br/>copies to photos/ID/}}
     O --> RUN
     S --> RUN
 
-    subgraph PIPE["photos/&lt;id&gt;/ (gitignored)"]
+    subgraph PIPE["photos/ID/ (gitignored)"]
         M1[M1 Prepare<br/>resize, crop to /8] -->|restored.png| M2[M2 Depth<br/>Depth Pro]
         M1 -->|restored.png| M3[M3 Segment<br/>YOLOv8-seg + SAM 2]
         M2 -->|depth.npy, K.json| M4[M4 Inpaint<br/>LaMa + cv2.inpaint]
