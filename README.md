@@ -12,6 +12,25 @@ Computer Vision final project, Group 3 · USR competition entry.
 - Background (course, competition): [`docs/context/project-background.md`](docs/context/project-background.md)
 - Using an AI agent? It reads [`AGENTS.md`](AGENTS.md) (Claude Code via `CLAUDE.md`).
 
+## Working on a task (Backlog.md)
+
+Tasks are Markdown files in `backlog/tasks/`, but edit them only through the `backlog` CLI
+(needs Node.js: `npm i -g backlog.md`). A task is short on purpose: the description says *what*
+and points to the spec section that says *how*; the acceptance criteria (AC) are the checklist for
+"done"; comments hold how-to-start hints; implementation notes are the handoff for the next person.
+
+```bash
+backlog task list --plain                       # what exists, status, assignee
+backlog task view T-04 --plain                  # one task: description, AC, notes, dependencies
+backlog task edit T-04 -s "In Progress" -a @yourname   # claim it before you start
+backlog task edit T-04 --check-ac 1             # tick an acceptance criterion
+backlog task edit T-04 --append-notes "what I did, what is missing, GPU + runtime"
+backlog task edit T-04 -s Done                  # all AC ticked and uv run pytest passes
+backlog browser                                 # same board in a web page
+```
+
+Pick a task whose dependencies are Done, read the spec section it links, work on a branch, open a PR.
+
 ## Quick start
 
 Needs [uv](https://docs.astral.sh/uv/). M1 works; M2–M6 raise `NotImplementedError` until their tasks
