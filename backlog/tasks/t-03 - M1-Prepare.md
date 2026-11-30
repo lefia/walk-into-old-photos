@@ -4,13 +4,12 @@ title: M1 Prepare
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T07:38:12Z'
+updated_date: '2026-11-30T09:23:19Z'
 labels:
   - module
 milestone: m-0
 dependencies:
   - T-01
-  - T-02
 references:
   - docs/spec.md
 priority: high

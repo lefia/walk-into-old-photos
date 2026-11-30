@@ -4,7 +4,7 @@ title: M2 Depth
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T08:58:52Z'
+updated_date: '2026-11-30T09:23:20Z'
 labels:
   - module
 milestone: m-0
@@ -26,6 +26,7 @@ Depth Pro by default, Depth Anything V2 fallback with percentile mapping. See do
 <!-- AC:BEGIN -->
 - [ ] #1 depth.npy and K.json for golden meet docs/interfaces.md
 - [ ] #2 A depth preview PNG is linked in the task notes and looks plausible
+- [ ] #3 uv sync works from a fresh clone on the lab GPU server and torch sees the GPU (moved from T-01)
 <!-- AC:END -->
 
 ## Comments
@@ -49,6 +50,14 @@ created: 2026-11-30T08:58:52Z
 ---
 
 Needs samples/golden/ from T-02 before you can run or test this module.
+
+---
+
+created: 2026-11-30T09:23:20Z
+
+---
+
+2026-11-30: samples/golden/ is on main once PR #3 merges; the 'needs golden' note above no longer applies.
 
 ---
 <!-- COMMENTS:END -->

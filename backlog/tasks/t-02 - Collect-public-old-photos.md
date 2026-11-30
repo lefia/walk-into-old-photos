@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@Lefia'
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T09:20:45Z'
+updated_date: '2026-11-30T09:23:20Z'
 labels:
   - data
 milestone: m-0
@@ -51,6 +51,14 @@ created: 2026-11-30T08:58:52Z
 ---
 
 2026-11-30 BLOCKER: samples/golden/ does not exist yet, and every module task (T-03 to T-07) and the tests run on it. Add the golden photo first (original.png + source.json, PD/CC0/CC BY, a person outdoors), commit it, then collect the rest. Without it: run.py --photo golden fails with 'no sample folder ... (added by backlog task T-02)'.
+
+---
+
+created: 2026-11-30T09:23:20Z
+
+---
+
+2026-11-30: golden is in (PR #3). It no longer blocks module work: T-03 now depends on T-01 only, and T-02 moved to T-09 (batch run needs all photos). Keep collecting the other photos here.
 
 ---
 <!-- COMMENTS:END -->

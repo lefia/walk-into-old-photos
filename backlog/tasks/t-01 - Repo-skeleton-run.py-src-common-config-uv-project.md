@@ -1,11 +1,11 @@
 ---
 id: T-01
 title: 'Repo skeleton: run.py, src/common, config, uv project'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T06:30:16Z'
-updated_date: '2026-11-30T09:20:45Z'
+updated_date: '2026-11-30T09:23:20Z'
 labels:
   - integration
 milestone: m-0
@@ -27,7 +27,6 @@ Create run.py (CLI chaining M1..M6, --photo/--all/--mode/--only), src/common/io.
 - [x] #1 run.py copies samples/<id>/ into photos/<id>/ and refuses a missing or invalid source.json
 - [x] #2 uv run python run.py --photo golden --only m1 runs (M1 may be a stub)
 - [x] #3 uv run pytest runs
-- [ ] #4 uv sync works from a fresh clone on the lab GPU server and torch sees the GPU (uv run python -c 'import torch; print(torch.cuda.is_available())')
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,3 +56,9 @@ Open: AC2 verified only on a synthetic sample because samples/golden/ does not e
 
 2026-11-30: AC2 verified on the real golden sample (Kensei-cho, 2570x1673 gray): run.py --photo golden --only m1 exit 0, restored.png 1536x1000; pytest 57 passed (Lefia's PC, Windows).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Repo skeleton: run.py (copy samples -> photos, source.json check, --only/--all), src/common (io, masks, config), configs/default.yaml, uv project + lock, M1 implemented, M2-M6 stubs, 57 tests. Verified on Lefia's PC with the real golden sample (--only m1 exit 0, restored.png 1536x1000, pytest 57 passed). The lab-server uv sync check moved to T-04 (first GPU module), so module work is not blocked on server access.
+<!-- SECTION:FINAL_SUMMARY:END -->

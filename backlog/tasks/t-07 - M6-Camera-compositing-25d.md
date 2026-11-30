@@ -4,7 +4,7 @@ title: M6 Camera + compositing (25d)
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T08:58:53Z'
+updated_date: '2026-11-30T09:23:20Z'
 labels:
   - module
 milestone: m-0
@@ -53,6 +53,14 @@ created: 2026-11-30T08:58:53Z
 ---
 
 Needs samples/golden/ from T-02 before you can run or test this module.
+
+---
+
+created: 2026-11-30T09:23:20Z
+
+---
+
+2026-11-30: samples/golden/ is on main once PR #3 merges; the 'needs golden' note above no longer applies.
 
 ---
 <!-- COMMENTS:END -->
