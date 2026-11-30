@@ -31,8 +31,9 @@ No module writes into `samples/`.
 }
 ```
 
-`license` must be one of: `Public domain`, `CC0`, `CC BY`, `CC BY-SA`. Otherwise `run.py` exits
-with an error. Credit lines in the report and competition entry come from this file.
+`license` must be one of: `Public domain`, `CC0`, `CC BY`. Otherwise `run.py` exits
+with an error (CC BY-SA is excluded: its share-alike clause conflicts with the competition's
+CC BY-NC-SA 4.0 licence on entries). Credit lines in the report and competition entry come from this file.
 
 ### album.json (optional)
 

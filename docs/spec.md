@@ -39,6 +39,9 @@ and runtime in the Handoff note.
 
 - Source: public-domain or openly licensed old photos that show at least one person, e.g.
   Wikimedia Commons (public domain / CC0 / CC BY), Library of Congress, Smithsonian Open Access.
+  Prefer Taiwanese photos where a PD/CC0 one exists (shared-era reminiscence); fill the rest from
+  other archives. Taiwan protects photographs for 50 years after publication, and many Taiwanese
+  archive photos are CC BY-NC*, which is not allowed.
   Prefer black-and-white or faded prints with people outdoors (trees, water, sky help dynamic mode).
 - Each photo lives in `samples/<id>/` (committed) with `original.png` and `source.json`
   (schema in `docs/interfaces.md`). A photo without a valid `source.json` is not processed.
@@ -118,6 +121,8 @@ input zoomed by `zoom_factor`.
 `d` = 20th percentile of `depth.npy`, clipped to [1.0, 10.0] m. Amplitude `A = camera.max_translation_ratio · d`.
 
 **Camera paths** (`i = 0 … N−1`; if N = 1, the only pose is identity):
+For the 12/04 entry use only `dolly_in` and `pan_lr`; `orbit_small` exposes larger holes.
+
 - `dolly_in`: `u = i/(N−1)`, `s = 3u² − 2u³` (smoothstep), `R_i = I`, `t_i = (0, 0, −A·s)`.
 - `pan_lr`: `R_i = I`, `t_i = (−A·sin(2πi/N), 0, 0)`.
 - `orbit_small`: `θ_i = camera.max_angle_rad · sin(2πi/N)`,
@@ -154,16 +159,34 @@ each photo "come alive", and use the prompt questions to start a conversation (r
   (`source.json`, optional `album.json`) and `photos/<id>/` (`restored.png`, `out_25d.mp4`,
   `out_dynamic.mp4` if present). Writes `outputs/album/` (gitignored): `index.html` plus copied media.
   Writes nothing into `samples/` or `photos/`.
-- One card per photo: original still, video(s), title, year, place, credit line
-  (author · license · url), 2–3 prompt questions. Page text in Traditional Chinese (Taiwan).
-- **No invented stories.** Captions are facts only, from `source.json` / `album.json`. No first-person
-  text, no invented names, events, or feelings. Questions are open prompts for the carer to ask,
-  e.g. 「這種街景，您小時候看過嗎？」.
-- Default questions when `album.json` has none:
-  「這張照片讓您想起什麼？」「那個年代，您住在哪裡？平常都在做什麼？」「照片裡的東西，您家以前也有嗎？」
+- One card per photo, split into two zones:
+  - **Archive** (facts only): original still, title, year range, place, holding institution, credit
+    line (author · license · url). No adjectives, no assumed feelings.
+  - **Your story** (left blank): heading 「這段時光由您來說」. Web: no text at all. Print: ruled lines
+    for a carer to write down what the elder says.
+- **Still first.** Each card shows the still photo; the video plays only when tapped (the viewer
+  decides whether the photo moves). Large text (body ≥ 20 px), high contrast.
+- **No invented stories.** Captions come only from `source.json` / `album.json`. No first-person
+  text, no invented names, events, or feelings.
+- **Prompt questions, three levels** (2–3 per photo, open, no right answer; never quiz-style such as
+  「這是哪裡？民國幾年？」):
+  1. Senses / space: 「如果走進這張照片，您覺得會聽到什麼聲音、聞到什麼味道？」
+  2. Era / daily life: 「以前在您住的地方，大家也是這樣去市場、搭車嗎？」
+  3. Personal, elder chooses: 「看到這一幕，有沒有想到以前一件印象深刻的小事？想聊哪一段都可以。」
+  Default set when `album.json` has none: the three examples above.
+- **Carer tip sheet 「陪伴 3 不」** on the album front page and at the bottom of every print page:
+  不糾正細節對錯；不強迫回答（沒興趣就換下一張）；不預設正面情緒（勾起思念或悲傷時先暫停）.
 - Dynamic videos keep the burned-in AI label; their card also says 「背景部分為 AI 生成，人物未經生成」.
-- Static and offline: plain HTML/CSS, no server, no upload, no external scripts. `@media print` puts
-  one photo per A4 page (original still + caption + questions) for paper use.
+- **Must open by double-clicking `index.html` (file://).** Plain HTML/CSS/JS, no server, no upload, no
+  external scripts or fonts. Never use `fetch()` or XHR: browsers block it on file://. `src/album.py`
+  writes all card data into `outputs/album/data.js` (`window.ALBUM = [...]`), loaded with
+  `<script src="data.js">`. Videos are the H.264 yuv420p MP4s from M6, referenced by relative path.
+- `@media print`: one photo per A4 page (still + archive zone + questions + ruled lines + tip sheet).
+- Claims in the album and the write-up: say "faces never enter a generative model". Do **not** claim
+  "fully offline / never touches the cloud" unless the whole pipeline has been run on a local CPU and
+  that run is recorded in T-15 notes (the default run uses Colab).
+- After 12/04 (before the 12/19 final, P1): "AI transparency view" toggle that overlays
+  `person_alpha` (person, original pixels) and the M4 dilated mask (inpainted area) on the still.
 
 ## 6. Evaluation (public data only)
 

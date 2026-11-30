@@ -4,6 +4,7 @@ title: Collect public old photos
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
+updated_date: '2026-11-30T07:24:59Z'
 labels:
   - data
 milestone: m-0
@@ -26,3 +27,15 @@ Find 10-15 public-domain or openly licensed old photos with people (Wikimedia Co
 - [ ] #2 9-14 more samples/<id>/ folders, each with original.png and source.json
 - [ ] #3 At least 3 photos have trees/water/sky and a hand-drawn motion_mask.png
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-11-30T07:24:59Z
+
+---
+
+2026-11-30: licences now PD / CC0 / CC BY only (no CC BY-SA, no NC). Prefer Taiwanese photos where PD/CC0 exists; expect half a day+ to find enough with people outdoors; fill the rest from other archives.
+
+---
+<!-- COMMENTS:END -->

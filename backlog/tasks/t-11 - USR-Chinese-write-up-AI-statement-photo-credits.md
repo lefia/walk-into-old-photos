@@ -4,7 +4,7 @@ title: USR Chinese write-up, AI statement, photo credits
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-11-30T06:58:24Z'
+updated_date: '2026-11-30T07:24:59Z'
 due_date: '2026-12-04'
 labels:
   - writing
@@ -28,6 +28,9 @@ Competition entry in Traditional Chinese. Sections: 問題緣起, 創作理念, 
 - [ ] #1 Write-up covers all five required sections
 - [ ] #2 AI-use statement and photo credits included
 - [ ] #3 Submitted by 2026-12-04
+- [ ] #4 Write-up is built on the four principles in docs/context/project-background.md (truthfulness, portrait privacy, transparency, memory autonomy)
+- [ ] #5 No supervising teacher's name anywhere in submitted files (write-up, album, README); student names and department/year allowed
+- [ ] #6 No 'fully offline' claim unless a local CPU run is recorded; no clinical 'anti-dizziness' claim
 <!-- AC:END -->
 
 ## Comments
