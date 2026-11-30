@@ -5,6 +5,7 @@ description = "Old photo to a short 2.5D video; the person never enters a genera
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "depth-pro",
     "imageio-ffmpeg>=0.5",
     "numba>=0.59",
     "numpy>=1.26",
@@ -12,6 +13,7 @@ dependencies = [
     "pillow>=10",
     "pyyaml>=6",
     "torch>=2.1",
+    "transformers>=5.20.2",
 ]
 
 [build-system]
@@ -23,6 +25,9 @@ packages = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv.sources]
+depth-pro = { git = "https://github.com/apple/ml-depth-pro" }
 
 [dependency-groups]
 dev = [
