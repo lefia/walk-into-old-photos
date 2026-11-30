@@ -29,8 +29,16 @@ photo move (camera parallax, optional moving trees/water) while guaranteeing the
 and labels any AI-generated part. We show this with measurements (Exp 1) and test how photo aging
 affects depth estimation (Exp 2).
 
-Elder-rights angles for the write-up: truthfulness (faces never generated), transparency (AI label),
-portrait rights and digital legacy as discussion points.
+Elder-rights angles for the write-up ("Ethics by Design", added 2026-11-30), four principles:
+1. Truthfulness: faces never enter a generative model (backed by Exp 1).
+2. Portrait privacy: public PD/CC0/CC BY photos only; faces are never sent to a generative AI service.
+   Do not claim "fully offline" unless verified on a local CPU (default run uses Colab).
+3. Transparency: AI-generated parts are labelled; dynamic cards say the background is partly AI.
+4. Memory autonomy: still photo first, plays only on tap; the album never speaks for the elder.
+Positioning: shared-era (collective) reminiscence material that day centres and families can use,
+including elders who have no photos of their own. Digital legacy stays a discussion point.
+Pitfall: present the small camera motion as a conservative design choice, not a clinical
+"anti-dizziness" standard (no evidence).
 
 ## Links
 

@@ -1,6 +1,6 @@
 # Spec: Walk Into Old Photos
 
-Status: v0.3 (2026-11-27), simplified scope. Owner of this file: Lefia.
+Status: v0.4 (2026-11-30), reminiscence album back in scope. Owner of this file: Lefia.
 
 ## 1. Goal
 
@@ -13,7 +13,8 @@ datasets. No private photos, no recordings, no user study.
 
 Deliverables:
 
-1. USR competition entry (2026-12-04): Chinese write-up + AI-use statement + videos + code.
+1. USR competition entry (2026-12-04): Chinese write-up + AI-use statement + videos + reminiscence
+   album page + code.
 2. Course final report and presentation (date TBD): method + Experiments 1 and 2.
 
 ## 2. Scope and priorities
@@ -22,12 +23,13 @@ Deliverables:
 | --- | --- | --- |
 | P0 (MVP) | 2.5D mode end-to-end (M1→M2→M3→M4→M6) on the golden photo | 2026-11-29 |
 | P0 | Same pipeline on 10–15 public photos (floor 6) | 2026-12-02 night |
+| P0 | Reminiscence album page (5.7) for every processed photo | 2026-12-03 |
 | P0 | Code freeze; Chinese write-up + AI-use statement | 2026-12-03 |
 | P1 | Dynamic mode on 2–3 photos: M5 with SVD (procedural as fallback) | 2026-12-02 night, else after submission |
 | P1 | Experiment 1 (three versions) and Experiment 2 (NYU aging) | 2026-12-10 |
 | P1 | SAM 2 mask refinement in M3 | 2026-11-29 |
-| P2 | Real-ESRGAN, demo UI | when time allows |
-| Out of scope | User study with elders, private family photos, audio/stories, memory book, colorization, face restoration, face animation, BOPBL scratch removal | — |
+| P2 | Real-ESRGAN, interactive demo UI | when time allows |
+| Out of scope | User study with elders, private family photos, audio, invented story text (captions in the elder's voice), colorization, face restoration, face animation, BOPBL scratch removal | — |
 
 **Compute.** Lefia has Google AI Pro with ~200 Colab compute units. Use an L4 (or A100 for SVD batches);
 CPU or T4 is enough for everything except SVD. Check remaining units before long runs and log GPU type
@@ -37,6 +39,9 @@ and runtime in the Handoff note.
 
 - Source: public-domain or openly licensed old photos that show at least one person, e.g.
   Wikimedia Commons (public domain / CC0 / CC BY), Library of Congress, Smithsonian Open Access.
+  Prefer Taiwanese photos where a PD/CC0 one exists (shared-era reminiscence); fill the rest from
+  other archives. Taiwan protects photographs for 50 years after publication, and many Taiwanese
+  archive photos are CC BY-NC*, which is not allowed.
   Prefer black-and-white or faded prints with people outdoors (trees, water, sky help dynamic mode).
 - Each photo lives in `samples/<id>/` (committed) with `original.png` and `source.json`
   (schema in `docs/interfaces.md`). A photo without a valid `source.json` is not processed.
@@ -116,6 +121,8 @@ input zoomed by `zoom_factor`.
 `d` = 20th percentile of `depth.npy`, clipped to [1.0, 10.0] m. Amplitude `A = camera.max_translation_ratio · d`.
 
 **Camera paths** (`i = 0 … N−1`; if N = 1, the only pose is identity):
+For the 12/04 entry use only `dolly_in` and `pan_lr`; `orbit_small` exposes larger holes.
+
 - `dolly_in`: `u = i/(N−1)`, `s = 3u² − 2u³` (smoothstep), `R_i = I`, `t_i = (0, 0, −A·s)`.
 - `pan_lr`: `R_i = I`, `t_i = (−A·sin(2πi/N), 0, 0)`.
 - `orbit_small`: `θ_i = camera.max_angle_rad · sin(2πi/N)`,
@@ -142,6 +149,44 @@ default font and the English text "Partly AI-generated"), then encodes H.264 yuv
 
 **Known limitations.** Objects in front of the person are flattened onto the person plane or the
 background; several people at different depths share one plane.
+
+### 5.7 Reminiscence album (not a pipeline module)
+
+Purpose: the elder-facing use of the project. Carers and family open the album with an elder, watch
+each photo "come alive", and use the prompt questions to start a conversation (reminiscence therapy).
+
+- `src/album.py`, run with `uv run python -m src.album` after `run.py --all`. Reads `samples/<id>/`
+  (`source.json`, optional `album.json`) and `photos/<id>/` (`restored.png`, `out_25d.mp4`,
+  `out_dynamic.mp4` if present). Writes `outputs/album/` (gitignored): `index.html` plus copied media.
+  Writes nothing into `samples/` or `photos/`.
+- One card per photo, split into two zones:
+  - **Archive** (facts only): original still, title, year range, place, holding institution, credit
+    line (author · license · url). No adjectives, no assumed feelings.
+  - **Your story** (left blank): heading 「這段時光由您來說」. Web: no text at all. Print: ruled lines
+    for a carer to write down what the elder says.
+- **Still first.** Each card shows the still photo; the video plays only when tapped (the viewer
+  decides whether the photo moves). Large text (body ≥ 20 px), high contrast.
+- **No invented stories.** Captions come only from `source.json` / `album.json`. No first-person
+  text, no invented names, events, or feelings.
+- **Prompt questions, three levels** (2–3 per photo, open, no right answer; never quiz-style such as
+  「這是哪裡？民國幾年？」):
+  1. Senses / space: 「如果走進這張照片，您覺得會聽到什麼聲音、聞到什麼味道？」
+  2. Era / daily life: 「以前在您住的地方，大家也是這樣去市場、搭車嗎？」
+  3. Personal, elder chooses: 「看到這一幕，有沒有想到以前一件印象深刻的小事？想聊哪一段都可以。」
+  Default set when `album.json` has none: the three examples above.
+- **Carer tip sheet 「陪伴 3 不」** on the album front page and at the bottom of every print page:
+  不糾正細節對錯；不強迫回答（沒興趣就換下一張）；不預設正面情緒（勾起思念或悲傷時先暫停）.
+- Dynamic videos keep the burned-in AI label; their card also says 「背景部分為 AI 生成，人物未經生成」.
+- **Must open by double-clicking `index.html` (file://).** Plain HTML/CSS/JS, no server, no upload, no
+  external scripts or fonts. Never use `fetch()` or XHR: browsers block it on file://. `src/album.py`
+  writes all card data into `outputs/album/data.js` (`window.ALBUM = [...]`), loaded with
+  `<script src="data.js">`. Videos are the H.264 yuv420p MP4s from M6, referenced by relative path.
+- `@media print`: one photo per A4 page (still + archive zone + questions + ruled lines + tip sheet).
+- Claims in the album and the write-up: say "faces never enter a generative model". Do **not** claim
+  "fully offline / never touches the cloud" unless the whole pipeline has been run on a local CPU and
+  that run is recorded in T-15 notes (the default run uses Colab).
+- After 12/04 (before the 12/19 final, P1): "AI transparency view" toggle that overlays
+  `person_alpha` (person, original pixels) and the M4 dilated mask (inpainted area) on the still.
 
 ## 6. Evaluation (public data only)
 
