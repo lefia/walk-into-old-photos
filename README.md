@@ -12,6 +12,48 @@ Computer Vision final project, Group 3 · USR competition entry.
 - Background (course, competition): [`docs/context/project-background.md`](docs/context/project-background.md)
 - Using an AI agent? It reads [`AGENTS.md`](AGENTS.md) (Claude Code via `CLAUDE.md`).
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph IN["samples/&lt;id&gt;/ (committed, public photos only)"]
+        O[original.png]
+        S[source.json<br/>PD / CC0 / CC BY]
+        MM[motion_mask.png<br/>dynamic only]
+        AJ[album.json<br/>optional]
+    end
+
+    RUN{{run.py<br/>checks source.json,<br/>copies to photos/&lt;id&gt;/}}
+    O --> RUN
+    S --> RUN
+
+    subgraph PIPE["photos/&lt;id&gt;/ (gitignored)"]
+        M1[M1 Prepare<br/>resize, crop to /8] -->|restored.png| M2[M2 Depth<br/>Depth Pro]
+        M1 -->|restored.png| M3[M3 Segment<br/>YOLOv8-seg + SAM 2]
+        M2 -->|depth.npy, K.json| M4[M4 Inpaint<br/>LaMa + cv2.inpaint]
+        M3 -->|person_alpha.png| M4
+        M4 -->|bg_rgb.png, bg_depth.npy| M5[M5 Motion<br/>procedural / SVD<br/>dynamic only]
+        M4 -->|bg_rgb.png, bg_depth.npy| M6
+        M5 -->|bg_frames/| M6[M6 Virtual camera<br/>NumPy K R t + numba z-buffer]
+        M3 -->|person_alpha.png| M6
+        M1 -->|restored.png = person layer| M6
+    end
+    RUN --> M1
+    MM -. only when M5 runs .-> M5
+
+    M6 -->|out_25d.mp4 / out_dynamic.mp4| ALL[run.py --all<br/>outputs/videos/]
+    ALL --> ALB[src/album.py<br/>outputs/album/index.html + data.js]
+    S --> ALB
+    AJ --> ALB
+    ALL --> EVAL[eval/<br/>Exp 1 faces, Exp 2 NYU aging]
+```
+
+- **The person never enters a generative model.** M6 warps the person layer (`restored.png` inside
+  `person_alpha`) with a plane homography `H = K_out (R + t nᵀ / d) K⁻¹`; only the background goes
+  through LaMa (and SVD in dynamic mode).
+- GPU (lab server): M2, M3, M4, SVD. CPU: M1, M5 procedural, M6, album.
+- File names, dtypes and units for every arrow: [`docs/interfaces.md`](docs/interfaces.md).
+
 ## Working on a task (Backlog.md)
 
 Tasks are Markdown files in `backlog/tasks/`, but edit them only through the `backlog` CLI
