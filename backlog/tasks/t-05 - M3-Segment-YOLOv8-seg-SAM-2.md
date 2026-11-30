@@ -4,7 +4,7 @@ title: M3 Segment (YOLOv8-seg + SAM 2)
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T09:23:20Z'
+updated_date: '2026-11-30T09:39:02Z'
 labels:
   - module
 milestone: m-0
@@ -52,6 +52,14 @@ created: 2026-11-30T09:23:20Z
 ---
 
 2026-11-30: samples/golden/ is on main once PR #3 merges; the 'needs golden' note above no longer applies.
+
+---
+
+created: 2026-11-30T09:39:02Z
+
+---
+
+2026-11-30: M3 needs the GPU too. Before starting, run uv sync on the lab server and check torch.cuda.is_available() (the T-04 AC), or agree with whoever does T-04 who checks it first.
 
 ---
 <!-- COMMENTS:END -->

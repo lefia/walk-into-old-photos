@@ -4,7 +4,7 @@ title: 'Tests: contract, person-region, git tracking'
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-27T06:48:29Z'
+updated_date: '2026-11-30T09:39:02Z'
 labels:
   - tests
 milestone: m-0
@@ -34,3 +34,15 @@ Implement every check listed in tests/README.md.
 - [ ] #8 git tracks nothing under photos/, outputs/, weights/, and no *.mp4/*.pt/*.pth/*.ckpt/*.safetensors/*.onnx
 - [ ] #9 uv run pytest is green on golden once t-07 is done
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-11-30T09:39:02Z
+
+---
+
+2026-11-30: T-08 can start now, but M2-M6 are still stubs and golden has no motion_mask.png. Tests for a module's outputs must skip (pytest.skip) until that module's files exist, so pytest stays green while modules are in progress.
+
+---
+<!-- COMMENTS:END -->
