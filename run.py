@@ -87,7 +87,8 @@ def prepare_photo_dir(photo_id: str, plan: list[str] | None = None,
     photos = PHOTOS if photos is None else photos
     sample_dir = samples / photo_id
     if not sample_dir.is_dir():
-        raise InputError(f"no sample folder {sample_dir}")
+        hint = " (samples/golden/ is added by backlog task T-02)" if photo_id == "golden" else ""
+        raise InputError(f"no sample folder {sample_dir}{hint}")
     validate_source(sample_dir)
     if not (sample_dir / "original.png").is_file():
         raise InputError(f"{photo_id}: missing original.png")

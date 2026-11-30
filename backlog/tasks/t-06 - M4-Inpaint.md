@@ -4,7 +4,7 @@ title: M4 Inpaint
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T08:45:02Z'
+updated_date: '2026-11-30T08:58:52Z'
 labels:
   - module
 milestone: m-0
@@ -37,6 +37,14 @@ created: 2026-11-30T08:45:02Z
 ---
 
 How to start: uv add simple-lama-inpainting; SimpleLama()(PIL image, PIL mask) returns a PIL image (mask 255 = fill). Heads-up: simple-lama-inpainting has pinned old Pillow (<10) in past releases while pyproject has pillow>=10. If uv add fails to resolve, load LaMa's TorchScript big-lama model directly with torch.jit.load (that is all SimpleLama does) instead of loosening our pins. LaMa output size may be padded to a multiple of 8; restored.png already is, so crop back to (H, W) anyway. Depth: cv2.inpaint on depth normalised to uint16 or float via the Telea method, then np.maximum(bg_depth, depth) where person_alpha >= 128.
+
+---
+
+created: 2026-11-30T08:58:52Z
+
+---
+
+Needs samples/golden/ from T-02 before you can run or test this module.
 
 ---
 <!-- COMMENTS:END -->

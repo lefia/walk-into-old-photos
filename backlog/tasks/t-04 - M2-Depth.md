@@ -4,7 +4,7 @@ title: M2 Depth
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T08:45:02Z'
+updated_date: '2026-11-30T08:58:52Z'
 labels:
   - module
 milestone: m-0
@@ -41,6 +41,14 @@ How to start (verify against the upstream README before relying on it):
 - K.json: fx = fy = focallength_px, cx = W/2, cy = H/2, source 'depthpro'. Feed restored.png, not original.png, so K matches restored.png.
 - Fallback Depth Anything V2 (m2.model: depth_anything_v2): transformers pipeline 'depth-estimation' with a depth-anything/Depth-Anything-V2-*-hf model; its output is relative inverse depth, map it with the percentile rule in spec M2.
 - Run on the lab GPU; free the model at the end of run().
+
+---
+
+created: 2026-11-30T08:58:52Z
+
+---
+
+Needs samples/golden/ from T-02 before you can run or test this module.
 
 ---
 <!-- COMMENTS:END -->

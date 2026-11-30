@@ -4,7 +4,7 @@ title: M3 Segment (YOLOv8-seg + SAM 2)
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T08:45:02Z'
+updated_date: '2026-11-30T08:58:52Z'
 labels:
   - module
 milestone: m-0
@@ -36,6 +36,14 @@ created: 2026-11-30T08:45:02Z
 ---
 
 How to start: uv add ultralytics. YOLO('yolov8x-seg.pt')(img_rgb) -> keep boxes with cls == 0 (person) and conf >= m3.yolo_conf; union of results[0].masks.data resized to (H, W). Refine: SAM('sam2_b.pt')(img, bboxes=[[x1,y1,x2,y2], ...]) and union its masks; on any exception keep the YOLO mask. Feather with cv2.GaussianBlur by m3.feather_px, then set the binary interior back to 255. Weights download automatically on first use (needs internet on the lab server). Licence note: ultralytics is AGPL-3.0; flagged in T-16.
+
+---
+
+created: 2026-11-30T08:58:52Z
+
+---
+
+Needs samples/golden/ from T-02 before you can run or test this module.
 
 ---
 <!-- COMMENTS:END -->

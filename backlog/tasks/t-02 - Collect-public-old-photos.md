@@ -4,7 +4,7 @@ title: Collect public old photos
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T07:24:59Z'
+updated_date: '2026-11-30T08:58:52Z'
 labels:
   - data
 milestone: m-0
@@ -36,6 +36,14 @@ created: 2026-11-30T07:24:59Z
 ---
 
 2026-11-30: licences now PD / CC0 / CC BY only (no CC BY-SA, no NC). Prefer Taiwanese photos where PD/CC0 exists; expect half a day+ to find enough with people outdoors; fill the rest from other archives.
+
+---
+
+created: 2026-11-30T08:58:52Z
+
+---
+
+2026-11-30 BLOCKER: samples/golden/ does not exist yet, and every module task (T-03 to T-07) and the tests run on it. Add the golden photo first (original.png + source.json, PD/CC0/CC BY, a person outdoors), commit it, then collect the rest. Without it: run.py --photo golden fails with 'no sample folder ... (added by backlog task T-02)'.
 
 ---
 <!-- COMMENTS:END -->
