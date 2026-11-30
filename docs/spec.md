@@ -1,6 +1,6 @@
 # Spec: Walk Into Old Photos
 
-Status: v0.3 (2026-11-27), simplified scope. Owner of this file: Lefia.
+Status: v0.4 (2026-11-30), reminiscence album back in scope. Owner of this file: Lefia.
 
 ## 1. Goal
 
@@ -13,7 +13,8 @@ datasets. No private photos, no recordings, no user study.
 
 Deliverables:
 
-1. USR competition entry (2026-12-04): Chinese write-up + AI-use statement + videos + code.
+1. USR competition entry (2026-12-04): Chinese write-up + AI-use statement + videos + reminiscence
+   album page + code.
 2. Course final report and presentation (date TBD): method + Experiments 1 and 2.
 
 ## 2. Scope and priorities
@@ -22,12 +23,13 @@ Deliverables:
 | --- | --- | --- |
 | P0 (MVP) | 2.5D mode end-to-end (M1→M2→M3→M4→M6) on the golden photo | 2026-11-29 |
 | P0 | Same pipeline on 10–15 public photos (floor 6) | 2026-12-02 night |
+| P0 | Reminiscence album page (5.7) for every processed photo | 2026-12-03 |
 | P0 | Code freeze; Chinese write-up + AI-use statement | 2026-12-03 |
 | P1 | Dynamic mode on 2–3 photos: M5 with SVD (procedural as fallback) | 2026-12-02 night, else after submission |
 | P1 | Experiment 1 (three versions) and Experiment 2 (NYU aging) | 2026-12-10 |
 | P1 | SAM 2 mask refinement in M3 | 2026-11-29 |
-| P2 | Real-ESRGAN, demo UI | when time allows |
-| Out of scope | User study with elders, private family photos, audio/stories, memory book, colorization, face restoration, face animation, BOPBL scratch removal | — |
+| P2 | Real-ESRGAN, interactive demo UI | when time allows |
+| Out of scope | User study with elders, private family photos, audio, invented story text (captions in the elder's voice), colorization, face restoration, face animation, BOPBL scratch removal | — |
 
 **Compute.** Lefia has Google AI Pro with ~200 Colab compute units. Use an L4 (or A100 for SVD batches);
 CPU or T4 is enough for everything except SVD. Check remaining units before long runs and log GPU type
@@ -142,6 +144,26 @@ default font and the English text "Partly AI-generated"), then encodes H.264 yuv
 
 **Known limitations.** Objects in front of the person are flattened onto the person plane or the
 background; several people at different depths share one plane.
+
+### 5.7 Reminiscence album (not a pipeline module)
+
+Purpose: the elder-facing use of the project. Carers and family open the album with an elder, watch
+each photo "come alive", and use the prompt questions to start a conversation (reminiscence therapy).
+
+- `src/album.py`, run with `uv run python -m src.album` after `run.py --all`. Reads `samples/<id>/`
+  (`source.json`, optional `album.json`) and `photos/<id>/` (`restored.png`, `out_25d.mp4`,
+  `out_dynamic.mp4` if present). Writes `outputs/album/` (gitignored): `index.html` plus copied media.
+  Writes nothing into `samples/` or `photos/`.
+- One card per photo: original still, video(s), title, year, place, credit line
+  (author · license · url), 2–3 prompt questions. Page text in Traditional Chinese (Taiwan).
+- **No invented stories.** Captions are facts only, from `source.json` / `album.json`. No first-person
+  text, no invented names, events, or feelings. Questions are open prompts for the carer to ask,
+  e.g. 「這種街景，您小時候看過嗎？」.
+- Default questions when `album.json` has none:
+  「這張照片讓您想起什麼？」「那個年代，您住在哪裡？平常都在做什麼？」「照片裡的東西，您家以前也有嗎？」
+- Dynamic videos keep the burned-in AI label; their card also says 「背景部分為 AI 生成，人物未經生成」.
+- Static and offline: plain HTML/CSS, no server, no upload, no external scripts. `@media print` puts
+  one photo per A4 page (original still + caption + questions) for paper use.
 
 ## 6. Evaluation (public data only)
 

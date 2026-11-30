@@ -13,6 +13,7 @@ file, `configs/default.yaml`, `tests/`, and `docs/decisions.md` in the same chan
 | `source.json` | yes | Where the photo came from and its license (schema below). |
 | `motion_mask.png` | dynamic mode only | uint8, 0 or 255, any size (M5 resizes, nearest). 255 = may move. |
 | `config.yaml` | no | Per-photo overrides, deep-merged over `configs/default.yaml`. |
+| `album.json` | no | Album facts and prompt questions (schema below). Read only by `src/album.py`. |
 
 `python run.py --photo <id>` copies these into `photos/<id>/` (gitignored) and runs there.
 No module writes into `samples/`.
@@ -32,6 +33,20 @@ No module writes into `samples/`.
 
 `license` must be one of: `Public domain`, `CC0`, `CC BY`, `CC BY-SA`. Otherwise `run.py` exits
 with an error. Credit lines in the report and competition entry come from this file.
+
+### album.json (optional)
+
+```json
+{
+  "place": "淡水河邊",
+  "caption": "1930 年代，一家人在河邊野餐。",
+  "questions": ["您小時候也會去河邊玩嗎？", "那時候出門野餐都帶些什麼？"]
+}
+```
+
+All keys optional. `place`, `caption`: str, Traditional Chinese, facts only (no first person, nothing
+not supported by the photo or `source.json`). `questions`: list of 2–3 str; missing → default set in
+`docs/spec.md` 5.7. Pipeline modules M1–M6 never read this file.
 
 ## Per-pixel conventions
 
@@ -62,7 +77,8 @@ Shared mask: `dilate_person_mask(person_alpha, radius_px)` in `src/common/masks.
 | `out_25d.mp4` / `out_dynamic.mp4` | M6 | H.264, yuv420p | — | Dynamic video carries the AI label. |
 | `meta.json` | all | JSON | — | `{"runs": [{"module": str, "model": str, "version": str, "seed": int \| null, "seconds": float, "timestamp": ISO-8601 str}]}`. Append only via `append_meta()`. |
 
-Outputs collected for sharing go to `outputs/` (gitignored), e.g. `outputs/videos/<id>_25d.mp4`.
+Outputs collected for sharing go to `outputs/` (gitignored), e.g. `outputs/videos/<id>_25d.mp4`,
+`outputs/album/index.html`.
 
 ## Function signatures
 

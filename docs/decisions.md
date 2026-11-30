@@ -4,10 +4,11 @@ One line of context per decision. Newest first. Agents: do not reverse these wit
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-30 | **Reminiscence album back in scope (P0)** as a static page (T-15): facts and credits from `source.json` + optional `album.json`, open prompt questions for carers, no invented story text; new optional input `album.json` (T-18) | Without an elder-facing use, "photo → 2.5D video" barely connects to the USR theme; prompt questions give the reminiscence use without putting words in elders' mouths (keeps the 2026-11-26 authenticity reason) |
 | 2026-11-27 | Use uv (`pyproject.toml` + `uv.lock`) instead of pip + `requirements.txt` | One lock file gives everyone the same versions; fast installs; `uv run` needs no manual venv activation |
 | 2026-11-27 | Tasks move from `TASKS.md` to Backlog.md (`backlog/tasks/`, one file per task, edited only via the CLI); applied review files removed | Specs stay stable while task status changes; per-task files avoid edit conflicts; web board for humans, CLI for agents |
 | 2026-11-27 | SAM 2 (via ultralytics) back in M3 by default; SVD back as the preferred M5 method (procedural stays as fallback); Real-ESRGAN stays P2 | Lefia has ~200 Colab compute units (Google AI Pro), so GPU is not the bottleneck; both are a few lines with ultralytics / diffusers |
-| 2026-11-27 | **Scope simplified**: public-domain / openly licensed photos only; no user study, no private photos, no audio/stories, no memory book (old M0 and M7 removed); `consent.json` replaced by `source.json` | Keep the architecture as simple as possible and doable from online resources in 7 days |
+| 2026-11-27 | **Scope simplified**: public-domain / openly licensed photos only; no user study, no private photos, no audio/stories, ~~no memory book~~ (album back 2026-11-30, see top row) (old M0 and M7 removed); `consent.json` replaced by `source.json` | Keep the architecture as simple as possible and doable from online resources in 7 days |
 | 2026-11-27 | Work is organized by task in `TASKS.md` (Done when + Handoff notes), not by person | Anyone or their agent can pick up unfinished work; no waiting on individuals |
 | 2026-11-27 | Exp 1(a) full-generative baseline is allowed to send whole public photos (with people) to SVD, in `eval/` only | It exists to show that full generation changes faces; public photos remove the consent problem |
 | 2026-11-27 | ~~M3 MVP = YOLOv8-seg only; SAM 2, Real-ESRGAN, SVD are P2~~ Superseded the same day (see top row) | Fewer models to install before 12/04 |
