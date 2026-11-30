@@ -12,12 +12,77 @@ Computer Vision final project, Group 3 · USR competition entry.
 - Background (course, competition): [`docs/context/project-background.md`](docs/context/project-background.md)
 - Using an AI agent? It reads [`AGENTS.md`](AGENTS.md) (Claude Code via `CLAUDE.md`).
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph IN["samples/ID/ (committed, public photos only)"]
+        O[original.png]
+        S[source.json<br/>PD / CC0 / CC BY]
+        MM[motion_mask.png<br/>dynamic only]
+        AJ[album.json<br/>optional]
+    end
+
+    RUN{{run.py<br/>checks source.json,<br/>copies to photos/ID/}}
+    O --> RUN
+    S --> RUN
+
+    subgraph PIPE["photos/ID/ (gitignored)"]
+        M1[M1 Prepare<br/>resize, crop to /8] -->|restored.png| M2[M2 Depth<br/>Depth Pro]
+        M1 -->|restored.png| M3[M3 Segment<br/>YOLOv8-seg + SAM 2]
+        M2 -->|depth.npy, K.json| M4[M4 Inpaint<br/>LaMa + cv2.inpaint]
+        M3 -->|person_alpha.png| M4
+        M4 -->|bg_rgb.png, bg_depth.npy| M5[M5 Motion<br/>procedural / SVD<br/>dynamic only]
+        M4 -->|bg_rgb.png, bg_depth.npy| M6
+        M5 -->|bg_frames/| M6[M6 Virtual camera<br/>NumPy K R t + numba z-buffer]
+        M3 -->|person_alpha.png| M6
+        M1 -->|restored.png = person layer| M6
+    end
+    RUN --> M1
+    MM -. only when M5 runs .-> M5
+
+    M6 -->|out_25d.mp4 / out_dynamic.mp4| ALL[run.py --all<br/>outputs/videos/]
+    ALL --> ALB[src/album.py<br/>outputs/album/index.html + data.js]
+    S --> ALB
+    AJ --> ALB
+    ALL --> EVAL[eval/<br/>Exp 1 faces, Exp 2 NYU aging]
+```
+
+- **The person never enters a generative model.** M6 warps the person layer (`restored.png` inside
+  `person_alpha`) with a plane homography `H = K_out (R + t nᵀ / d) K⁻¹`; only the background goes
+  through LaMa (and SVD in dynamic mode).
+- GPU (lab server): M2, M3, M4, SVD. CPU: M1, M5 procedural, M6, album.
+- File names, dtypes and units for every arrow: [`docs/interfaces.md`](docs/interfaces.md).
+
+## Working on a task (Backlog.md)
+
+Tasks are Markdown files in `backlog/tasks/`, but edit them only through the `backlog` CLI
+(needs Node.js: `npm i -g backlog.md`). A task is short on purpose: the description says *what*
+and points to the spec section that says *how*; the acceptance criteria (AC) are the checklist for
+"done"; comments hold how-to-start hints; implementation notes are the handoff for the next person.
+
+```bash
+backlog task list --plain                       # what exists, status, assignee
+backlog task view T-04 --plain                  # one task: description, AC, notes, dependencies
+backlog task edit T-04 -s "In Progress" -a @yourname   # claim it before you start
+backlog task edit T-04 --check-ac 1             # tick an acceptance criterion
+backlog task edit T-04 --append-notes "what I did, what is missing, GPU + runtime"
+backlog task edit T-04 -s Done                  # all AC ticked and uv run pytest passes
+backlog browser                                 # same board in a web page
+```
+
+Pick a task whose dependencies are Done, read the spec section it links, work on a branch, open a PR.
+
 ## Quick start
 
-Not runnable yet; task T-01 creates `run.py` and `pyproject.toml`. Needs [uv](https://docs.astral.sh/uv/).
+Needs [uv](https://docs.astral.sh/uv/). M1 works; M2–M6 raise `NotImplementedError` until their tasks
+(T-04 … T-07, T-10) land. `samples/golden/` arrives with T-02.
 
 ```bash
 uv sync                                   # creates .venv from uv.lock
 uv run python run.py --photo golden --mode 25d
 uv run pytest -q
 ```
+
+GPU work runs on the lab GPU server (`uv sync`, then `CUDA_VISIBLE_DEVICES=<id> uv run ...`).
+Colab fallback: `!pip install -q uv` then `!uv pip install --system -e .` (keeps Colab's CUDA torch).

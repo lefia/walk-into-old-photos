@@ -31,9 +31,11 @@ Deliverables:
 | P2 | Real-ESRGAN, interactive demo UI | when time allows |
 | Out of scope | User study with elders, private family photos, audio, invented story text (captions in the elder's voice), colorization, face restoration, face animation, BOPBL scratch removal | — |
 
-**Compute.** Lefia has Google AI Pro with ~200 Colab compute units. Use an L4 (or A100 for SVD batches);
-CPU or T4 is enough for everything except SVD. Check remaining units before long runs and log GPU type
-and runtime in the Handoff note.
+**Compute.** GPU work runs on the lab GPU server (GPU model and VRAM: TBD, fill in here). Colab
+(Lefia's ~200 compute units, L4 / A100) is the fallback. M1–M4 and M6 each fit a 16 GB GPU when the
+model is freed between modules; M6 itself is CPU. SVD (T-17) needs ≥ 16 GB with
+`enable_model_cpu_offload()`, ≥ 24 GB without. The server is shared: check `nvidia-smi`, set
+`CUDA_VISIBLE_DEVICES`, and log GPU type and runtime in the task notes.
 
 ## 3. Data
 
@@ -184,7 +186,8 @@ each photo "come alive", and use the prompt questions to start a conversation (r
 - `@media print`: one photo per A4 page (still + archive zone + questions + ruled lines + tip sheet).
 - Claims in the album and the write-up: say "faces never enter a generative model". Do **not** claim
   "fully offline / never touches the cloud" unless the whole pipeline has been run on a local CPU and
-  that run is recorded in T-15 notes (the default run uses Colab).
+  that run is recorded in T-15 notes. If every run of the entry's photos happened on the lab server,
+  "no third-party cloud service" is true and may be said; a Colab run breaks it.
 - After 12/04 (before the 12/19 final, P1): "AI transparency view" toggle that overlays
   `person_alpha` (person, original pixels) and the M4 dilated mask (inpainted area) on the still.
 
@@ -217,4 +220,6 @@ Metrics: AbsRel, δ<1.25 (median-scaled for the relative model). Ablation: one a
 ## 8. Open questions
 - Course final presentation date and report format.
 - SVD license (Stability AI Community License) vs the competition's IP-transfer clause (task T-16).
-- Is a ≥ 16 GB GPU available beyond Colab?
+- ultralytics (YOLOv8-seg, SAM 2 wrapper) is AGPL-3.0; check against the IP-transfer clause (task T-16).
+- Lab GPU server details: GPU model, VRAM, OS/CUDA driver, how teammates log in, internet access for
+  downloading weights (Hugging Face, GitHub).

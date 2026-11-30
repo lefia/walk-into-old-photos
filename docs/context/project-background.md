@@ -32,7 +32,8 @@ affects depth estimation (Exp 2).
 Elder-rights angles for the write-up ("Ethics by Design", added 2026-11-30), four principles:
 1. Truthfulness: faces never enter a generative model (backed by Exp 1).
 2. Portrait privacy: public PD/CC0/CC BY photos only; faces are never sent to a generative AI service.
-   Do not claim "fully offline" unless verified on a local CPU (default run uses Colab).
+   Do not claim "fully offline" unless verified on a local CPU. "No third-party cloud service" holds
+   only if all entry photos were processed on the lab GPU server (not Colab).
 3. Transparency: AI-generated parts are labelled; dynamic cards say the background is partly AI.
 4. Memory autonomy: still photo first, plays only on tap; the album never speaks for the elder.
 Positioning: shared-era (collective) reminiscence material that day centres and families can use,
