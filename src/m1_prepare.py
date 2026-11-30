@@ -20,9 +20,12 @@ def prepare(img: np.ndarray, max_long_side: int, denoise: bool = False) -> np.nd
     if scale < 1.0:
         size = (max(8, round(w * scale)), max(8, round(h * scale)))
         img = cv2.resize(img, size, interpolation=cv2.INTER_AREA)
-    if denoise:
-        img = cv2.fastNlMeansDenoisingColored(img, None, 3, 3, 7, 21)
+    if denoise:  # OpenCV expects BGR here
+        bgr = cv2.fastNlMeansDenoisingColored(np.ascontiguousarray(img[:, :, ::-1]), None, 3, 3, 7, 21)
+        img = bgr[:, :, ::-1]
     h, w = img.shape[:2]
+    if h < 8 or w < 8:
+        raise ValueError(f"image too small after resize: {w}x{h} (needs at least 8x8)")
     return np.ascontiguousarray(img[: h - h % 8, : w - w % 8])
 
 

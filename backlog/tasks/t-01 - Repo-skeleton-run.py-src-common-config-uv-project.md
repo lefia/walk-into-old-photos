@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T06:30:16Z'
-updated_date: '2026-11-30T08:45:02Z'
+updated_date: '2026-11-30T08:52:21Z'
 labels:
   - integration
 milestone: m-0
@@ -52,4 +52,6 @@ Done on branch claude/project-thread-qezewy (2026-11-30, cloud container, no GPU
 - Modules: m1 minimal working (resize, RGB, crop to /8, optional denoise); m2..m6 are stubs that raise NotImplementedError naming their task; m6 also has a render_frames stub.
 - tests/: 22 tests on a synthetic sample (run.py checks, io round-trips, masks, config merge, m1 shape rules). uv run pytest: 22 passed.
 Open: AC2 verified only on a synthetic sample because samples/golden/ does not exist yet (T-02); the container cannot reach Wikimedia. AC4: uv sync verified here (Python 3.13); the Colab command uv pip install --system -e . is not yet tested.
+
+2026-11-30 follow-up after the agy review (review file kept local, not committed, per the 11/27 decision): fixed H1 (raw motion_mask.png copied only when M5 runs, so M5's output is not clobbered; stale config.yaml/album.json removed), H2 (source.json fields must be non-empty text, year may be int; bad types give InputError), M1 (imdecode/imencode for non-ASCII Windows paths), M2 (alpha handling: transparent = white for photos, 0 for masks; 1/2-channel images), M3 (--only validated before photos/ is touched; empty --only rejected; M5 mask check applies with --only), M4 (bad config.yaml -> InputError), M5 (denoise in BGR; <8 px rejected), L2 (--all skips ./_ folders, copies video only when m6 ran), L3 (append_meta mkdir, ndim check, render_frames annotation). Not done: H3 (Colab install, now fallback only; AC4 targets the lab server), L1 (CUDA torch on Linux is wanted on the lab server), L4 (test helper imports, revisit in T-08). Tests: 57 passed.
 <!-- SECTION:NOTES:END -->
