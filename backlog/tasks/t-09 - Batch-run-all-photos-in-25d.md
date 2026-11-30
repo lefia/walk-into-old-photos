@@ -4,11 +4,13 @@ title: 'Batch run: all photos in 25d'
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:39Z'
+updated_date: '2026-11-30T09:23:19Z'
 labels:
   - run
 milestone: m-1
 dependencies:
   - T-07
+  - T-02
 priority: high
 ordinal: 9000
 ---

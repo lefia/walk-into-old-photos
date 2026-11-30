@@ -4,11 +4,13 @@ title: M5 procedural motion + dynamic mode
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:39Z'
+updated_date: '2026-11-30T09:39:02Z'
 labels:
   - module
 milestone: m-1
 dependencies:
   - T-07
+  - T-02
 references:
   - docs/spec.md
 priority: medium
