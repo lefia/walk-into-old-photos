@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@Lefia'
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T09:17:06Z'
+updated_date: '2026-11-30T09:20:45Z'
 labels:
   - data
 milestone: m-0
@@ -24,10 +24,16 @@ Find 10-15 public-domain or openly licensed old photos with people (Wikimedia Co
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 samples/golden/ has original.png and a valid source.json
+- [x] #1 samples/golden/ has original.png and a valid source.json
 - [ ] #2 9-14 more samples/<id>/ folders, each with original.png and source.json
 - [ ] #3 At least 3 photos have trees/water/sky and a hand-drawn motion_mask.png
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-30: golden added (Lee Huo-tseng, Buying vegetables at Kensei-cho, Taihoku, 1938-1942, public domain, Wikimedia Commons). original.png kept as 8-bit grayscale, pixel-identical to the Commons JPG. M1 output 1536x1000. Still needed: AC2 (9-14 more photos) and AC3 (3 motion masks).
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 
