@@ -1,8 +1,5 @@
 # Walk Into Old Photos
 
-> **Status 2026-11-30:** skeleton done (T-01). **Blocker: `samples/golden/` does not exist yet (T-02).**
-> Every module task (T-03 … T-07) is tested on that photo, so add it first.
-
 Turn an old photo into a short video where the camera moves through the scene and the background can
 come alive, without ever changing the person's face. Uses public-domain photos and public datasets.
 Computer Vision final project, Group 3 · USR competition entry.
