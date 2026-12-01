@@ -2,9 +2,10 @@
 id: T-15
 title: Reminiscence album page (no invented stories)
 status: To Do
-assignee: []
+assignee:
+  - '@Chiwa42'
 created_date: '2026-11-27T06:30:40Z'
-updated_date: '2026-11-30T07:24:59Z'
+updated_date: '2026-12-01T09:07:00Z'
 due_date: '2026-12-03'
 labels:
   - demo
@@ -40,3 +41,16 @@ Static, offline HTML album for carers and family to look at old photos together 
 <!-- SECTION:PLAN:BEGIN -->
 After 12/04 (P1): AI transparency view overlaying person_alpha and the M4 dilated mask.
 <!-- SECTION:PLAN:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-01T09:07:00Z
+
+---
+
+Assigned 2026-12-01 (Lefia). The album.json schema is already defined (T-18 Done, docs/interfaces.md); follow it. B also writes the album.json files (AC #9).
+
+---
+<!-- COMMENTS:END -->

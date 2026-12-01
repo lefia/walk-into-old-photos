@@ -2,9 +2,10 @@
 id: T-13
 title: 'Exp 1: three-version comparison'
 status: To Do
-assignee: []
+assignee:
+  - '@Chiwa42'
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-11-27T06:30:47Z'
+updated_date: '2026-12-01T09:07:00Z'
 labels:
   - experiment
 milestone: m-2
@@ -33,3 +34,16 @@ Full-generative baseline vs 25d vs dynamic: ArcFace mean/min, person-region chan
 <!-- SECTION:NOTES:BEGIN -->
 Run version (a) only if T-17 is done; otherwise report it as not run.
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-01T09:07:00Z
+
+---
+
+Assigned 2026-12-01 (Lefia): after the USR deadline. Course report date still TBD.
+
+---
+<!-- COMMENTS:END -->
