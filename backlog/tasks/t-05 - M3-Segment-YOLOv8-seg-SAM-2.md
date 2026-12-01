@@ -1,10 +1,11 @@
 ---
 id: T-05
 title: M3 Segment (YOLOv8-seg + SAM 2)
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@Chiwa42'
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T09:39:02Z'
+updated_date: '2026-12-01T05:48:20Z'
 labels:
   - module
 milestone: m-0
@@ -12,6 +13,11 @@ dependencies:
   - T-03
 references:
   - docs/spec.md
+modified_files:
+  - src/m3_segment.py
+  - tests/test_m3.py
+  - pyproject.toml
+  - uv.lock
 priority: high
 ordinal: 5000
 ---
@@ -24,9 +30,21 @@ YOLOv8-seg person masks, refined by SAM 2 via ultralytics, feathered alpha. See 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 person_alpha.png for golden meets docs/interfaces.md
-- [ ] #2 Person fully covered, edges soft, falls back to the YOLO mask if SAM 2 fails
+- [x] #1 person_alpha.png for golden meets docs/interfaces.md
+- [x] #2 Person fully covered, edges soft, falls back to the YOLO mask if SAM 2 fails
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Run YOLOv8-seg on restored.png, refine each person mask with SAM 2 when available, save the feathered union, then verify the contract and fallback on golden.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Golden ran YOLOv8x-seg + SAM 2 on local Windows CPU (CUDA unavailable in the locked Windows torch build), 95.344 s including first weight downloads. Visual overlay covers all three visible people. Tests verify golden alpha shape and feather, simulated SAM failure fallback, and all-zero output when no person is found. Ultralytics headless distribution preserves the existing OpenCV backend.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 
@@ -63,3 +81,9 @@ created: 2026-11-30T09:39:02Z
 
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Implemented person segmentation and SAM 2 refinement with YOLO fallback. Golden output and M3 tests verified.
+<!-- SECTION:FINAL_SUMMARY:END -->
