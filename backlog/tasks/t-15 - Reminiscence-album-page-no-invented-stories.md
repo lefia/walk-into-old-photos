@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@Chiwa42'
 created_date: '2026-11-27T06:30:40Z'
-updated_date: '2026-12-01T09:01:21Z'
+updated_date: '2026-12-01T09:48:52Z'
 due_date: '2026-12-03'
 labels:
   - demo
@@ -53,3 +53,16 @@ Implemented the offline album generator and A4 print layout under src/album.py a
 
 Pending production integration: T-09 has not supplied the batch videos in this checkout. Rebuild the album from those photos and inspect real dynamic video labels when dynamic outputs are available. The golden still and the complete still preview already build via the CLI.
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-01T09:07:00Z
+
+---
+
+Assigned 2026-12-01 (Lefia). The album.json schema is already defined (T-18 Done, docs/interfaces.md); follow it. B also writes the album.json files (AC #9).
+
+---
+<!-- COMMENTS:END -->

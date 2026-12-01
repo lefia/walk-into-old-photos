@@ -2,9 +2,10 @@
 id: T-17
 title: M5 with SVD + Exp 1(a) baseline
 status: To Do
-assignee: []
+assignee:
+  - '@Chiwa42'
 created_date: '2026-11-27T06:30:40Z'
-updated_date: '2026-11-30T08:45:02Z'
+updated_date: '2026-12-01T09:07:00Z'
 labels:
   - module
 milestone: m-1
@@ -29,3 +30,16 @@ SVD img2vid-xt background motion composited inside motion_mask; also produce ful
 - [ ] #2 Full-generative baseline videos for Exp 1(a)
 - [ ] #3 GPU type, VRAM and runtime are in the notes
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-01T09:07:00Z
+
+---
+
+Assigned 2026-12-01 (Lefia): last priority, only if time allows and T-16 clears the licence.
+
+---
+<!-- COMMENTS:END -->

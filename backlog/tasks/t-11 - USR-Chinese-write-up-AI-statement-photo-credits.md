@@ -4,7 +4,7 @@ title: USR Chinese write-up, AI statement, photo credits
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-11-30T07:24:59Z'
+updated_date: '2026-12-01T09:07:00Z'
 due_date: '2026-12-04'
 labels:
   - writing
@@ -41,6 +41,15 @@ created: 2026-11-30T06:58:24Z
 ---
 
 2026-11-30: album is back in scope (T-15). Present it in 因應策略/實施方式 as the elder use case: carers and family use the album and its prompt questions to reminisce with elders; faces never generated, AI parts labelled. Include 1-2 album screenshots.
+
+---
+
+author: @claude
+created: 2026-12-01T09:07:00Z
+
+---
+
+2026-12-01: not assigned yet. Lefia will not take it; owner to be decided.
 
 ---
 <!-- COMMENTS:END -->
