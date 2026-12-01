@@ -88,7 +88,8 @@ into `photos/<id>/` (gitignored) and runs there. Every module appends one entry 
 
 ### M4 Inpaint
 - `mask = dilate_person_mask(person_alpha, m4.dilate_px)` (shared helper).
-- RGB: `simple-lama-inpainting` → `bg_rgb.png`.
+- RGB: LaMa (`checkpoints/big-lama.pt`, the `simple-lama-inpainting` TorchScript checkpoint loaded with
+  `torch.jit.load`; auto-downloaded, gitignored) → `bg_rgb.png`. Do not install the package (pins Pillow 9).
 - Depth: `cv2.inpaint` (Telea) on depth inside `mask`, then `np.maximum(bg_depth, depth)` where
   `person_alpha >= 128` → `bg_depth.npy`. Outside `mask`, `bg_depth == depth`.
 
