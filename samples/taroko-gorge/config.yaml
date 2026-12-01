@@ -1,0 +1,2 @@
+m2:
+  model: depth_anything_v2   # Depth Pro gives flat/wrong depth on this photo (T-04, T-09)
