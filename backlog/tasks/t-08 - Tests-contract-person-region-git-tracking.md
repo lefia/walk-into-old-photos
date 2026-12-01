@@ -2,9 +2,11 @@
 id: T-08
 title: 'Tests: contract, person-region, git tracking'
 status: To Do
-assignee: []
+assignee:
+  - '@MarginalpersonQQ'
+  - '@Chiwa42'
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T09:39:02Z'
+updated_date: '2026-12-01T09:07:00Z'
 labels:
   - tests
 milestone: m-0
@@ -43,6 +45,15 @@ created: 2026-11-30T09:39:02Z
 ---
 
 2026-11-30: T-08 can start now, but M2-M6 are still stubs and golden has no motion_mask.png. Tests for a module's outputs must skip (pytest.skip) until that module's files exist, so pytest stays green while modules are in progress.
+
+---
+
+author: @claude
+created: 2026-12-01T09:07:00Z
+
+---
+
+Split 2026-12-01 (Lefia): each person adds the tests for their own modules (A: M1/M2/M6, B: M3/M4/M5). A also owns AC #8 (git tracking) and AC #9 (suite green on golden), done at the end of T-09.
 
 ---
 <!-- COMMENTS:END -->

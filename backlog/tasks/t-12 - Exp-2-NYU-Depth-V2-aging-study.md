@@ -2,8 +2,10 @@
 id: T-12
 title: 'Exp 2: NYU Depth V2 aging study'
 status: To Do
-assignee: []
+assignee:
+  - '@MarginalpersonQQ'
 created_date: '2026-11-27T06:30:39Z'
+updated_date: '2026-12-01T09:07:00Z'
 labels:
   - experiment
 milestone: m-2
@@ -25,3 +27,16 @@ Clean vs aged images, Depth Pro and Depth Anything V2, AbsRel and delta<1.25, on
 - [ ] #1 Results table for clean vs aged and per aging type, both models
 - [ ] #2 Script in eval/ reproduces the table with a fixed seed
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @claude
+created: 2026-12-01T09:07:00Z
+
+---
+
+Assigned 2026-12-01 (Lefia): depth-model experiment, after the USR deadline. Course report date still TBD.
+
+---
+<!-- COMMENTS:END -->
