@@ -1,11 +1,11 @@
 ---
 id: T-07
 title: M6 Camera + compositing (25d)
-status: In Progress
+status: Done
 assignee:
   - '@MarginalpersonQQ'
 created_date: '2026-11-27T06:30:38Z'
-updated_date: '2026-11-30T17:03:45Z'
+updated_date: '2026-12-01T14:32:01Z'
 labels:
   - module
 milestone: m-0
@@ -25,8 +25,8 @@ Core CV part: K_out, camera paths, background mesh with z-buffer, person plane h
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 photos/golden/out_25d.mp4 is produced by one command
-- [ ] #2 Acceptance criteria 1 and 3 in docs/spec.md section 7 pass
+- [x] #1 photos/golden/out_25d.mp4 is produced by one command
+- [x] #2 Acceptance criteria 1 and 3 in docs/spec.md section 7 pass
 - [x] #3 K[R|t], back-projection and homography are plain NumPy/OpenCV
 <!-- AC:END -->
 
@@ -58,6 +58,14 @@ Core CV part: K_out, camera paths, background mesh with z-buffer, person plane h
 - AC3 checked: geometry is plain NumPy (+ OpenCV resampling), numba only in the raster loop.
 - AC1/AC2 NOT checked: spec 7 criterion 1 needs the full run.py --mode 25d without manual steps, blocked by T-05 (M3) and T-06 (M4). Only `run.py --photo golden --only m6` on fake inputs is verified. When M3/M4 land: delete the fake files, run the full pipeline, rerun test_golden_person_region_unchanged, then tick AC1/AC2 and mark Done.
 - Label font: Noto Sans TC not downloaded yet (12/04 entry is 25d only); English fallback tested.
+
+2026-12-01 (@MarginalpersonQQ): real M3/M4 landed (PR #8). Branch rebased on main (86c1b4f). Fake inputs deleted from photos/golden/.
+- `CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 uv run python run.py --photo golden --mode 25d` runs M1->M2->M3->M4->M6 with no manual step and writes photos/golden/out_25d.mp4 (h264, yuv420p, 1536x1000, 8 fps, 25 frames) -> AC1, spec 7 criterion 1. RTX 2080 Ti: m1 0.1 s, m2 14.4 s, m3 32.8 s (first run incl. yolov8x-seg.pt + sam2_b.pt download), m4 20.3 s (incl. big-lama.pt download), m6 4.2 s (CPU).
+- Real person_alpha: 3 people (woman, vendor behind the cart, man inside the shop), all on one plane; d_ref = 7.70 m. LaMa removed all three cleanly; the person ghost seen with fake inputs is gone.
+- Spec 7 criterion 3 with real inputs: max mean person-core diff = 0.0000 for dolly_in and pan_lr (tests/test_m6.py::test_golden_person_region_unchanged passes) -> AC2. Max hole fraction before inpaint: dolly 0.92 %, pan 2.32 %. Cart-edge stretching is mild with the real bg_depth; depth_break_ratio kept at 1.15.
+- uv run pytest -q: 100 passed.
+- Previews (not in git): outputs/m6_preview/golden_dolly_in.mp4, outputs/m6_preview/golden_pan_lr.mp4.
+- Still open (not an AC): Traditional Chinese label font for dynamic mode (T-10); English fallback works.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -95,3 +103,9 @@ created: 2026-11-30T09:23:20Z
 
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+M6 implemented in src/m6_camera.py per docs/spec.md M6: K_out, reference depth, dolly_in/pan_lr/orbit_small poses (poses.npy, camera.json), background mesh back-projected with K^-1 and projected with K_out[R|t] through a numba z-buffer (perspective-correct source coords, cv2.remap texture, Telea hole fill), person layer warped by H_i = K_out (R_i + t_i n^T/d) K^-1, AI label in dynamic mode only, H.264 yuv420p encode. Verified end to end on golden with real M3/M4: run.py --photo golden --mode 25d writes out_25d.mp4 with no manual step; spec 7 criterion 3 max person-core diff 0.0000 (dolly_in, pan_lr); M6 4.2 s on CPU. tests/test_m6.py (25 tests), uv run pytest -q: 100 passed. Follow-up: Traditional Chinese label font for dynamic mode (T-10).
+<!-- SECTION:FINAL_SUMMARY:END -->
