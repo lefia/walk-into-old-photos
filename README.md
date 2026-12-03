@@ -75,8 +75,22 @@ Pick a task whose dependencies are Done, read the spec section it links, work on
 
 ## Quick start
 
-Needs [uv](https://docs.astral.sh/uv/). M1 works; M2–M6 raise `NotImplementedError` until their tasks
-(T-04 … T-07, T-10) land. `samples/golden/` arrives with T-02.
+Needs [uv](https://docs.astral.sh/uv/). M1–M6 and the album are implemented (M5 `procedural`; `svd` waits for
+T-17); 11 public samples are in `samples/`.
+
+Model weights are not in git. Download Depth Pro (1.9 GB) once by hand, or set `m2.model: depth_anything_v2`
+(M2 stops with an error if it is missing); LaMa, YOLOv8-seg, SAM 2 and Depth Anything V2 download
+themselves on first use:
+
+```bash
+mkdir -p checkpoints
+curl -L -o checkpoints/depth_pro.pt https://ml-site.cdn-apple.com/models/depth-pro/depth_pro.pt
+```
+
+Dynamic mode burns in an AI label. Set `m6.label_font` to a Traditional Chinese font file (for example
+`/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc` on Linux, `C:/Windows/Fonts/msjh.ttc` on
+Windows) in a per-photo `samples/<id>/config.yaml` or your local config; when it is empty the label
+falls back to English.
 
 ```bash
 uv sync                                   # creates .venv from uv.lock

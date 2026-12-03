@@ -1,6 +1,7 @@
 """Shared fixtures. Synthetic sample only: no real photo is needed for these tests.
 
-Tests that need the real golden sample (samples/golden/) skip until task T-02 adds it.
+Tests that check real golden outputs (photos/golden/) skip until the pipeline has run there:
+uv run python run.py --photo golden --mode 25d
 """
 from __future__ import annotations
 

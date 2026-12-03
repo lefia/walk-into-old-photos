@@ -115,7 +115,8 @@ function cardView(photo, index) {
   const facts = element("dl", { className: "facts" });
   fact(facts, "年代", String(photo.year));
   fact(facts, "地點", photo.place || "地點未記載");
-  fact(facts, "館藏機構", photo.holding ? link(photo.holding.name, photo.holding.url) : "館藏機構未確認");
+  // Show the holding institution only when a verified catalog record exists (src/album.py HOLDINGS).
+  if (photo.holding) fact(facts, "館藏機構", link(photo.holding.name, photo.holding.url));
   details.append(facts);
   if (photo.caption) details.append(element("p", { className: "caption", text: photo.caption }));
   const credit = element("p", { className: "credit" });
