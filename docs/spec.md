@@ -13,8 +13,10 @@ datasets. No private photos, no recordings, no user study.
 
 Deliverables:
 
-1. USR competition entry (2026-12-04): Chinese write-up + AI-use statement + videos + reminiscence
-   album page + code.
+1. USR competition entry (2026-12-04, 學習成果展示組): Chinese slides / PDF with a mock-up of the
+   interface + AI-use statement + photo credits table + videos (+ album screenshots). No source code
+   (not required by the rules; ultralytics is AGPL-3.0, see T-16). The finished product is shown at the
+   final on 2026-12-19 (live presentation).
 2. Course final report and presentation (date TBD): method + Experiments 1 and 2.
 
 ## 2. Scope and priorities
