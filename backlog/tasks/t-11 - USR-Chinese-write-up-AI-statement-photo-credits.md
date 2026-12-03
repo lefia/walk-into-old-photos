@@ -4,7 +4,7 @@ title: USR Chinese write-up, AI statement, photo credits
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-12-01T09:07:00Z'
+updated_date: '2026-12-03T04:29:09Z'
 due_date: '2026-12-04'
 labels:
   - writing
@@ -50,6 +50,14 @@ created: 2026-12-01T09:07:00Z
 ---
 
 2026-12-01: not assigned yet. Lefia will not take it; owner to be decided.
+
+---
+
+created: 2026-12-03T04:29:09Z
+
+---
+
+2026-12-03 (from the T-16 licence check and T-09 notes): (1) AI-use statement per rule 玖.一 must name each tool, its job and scope; list is in T-16 notes, including the coding/writing assistants. (2) Write that *detected* people never enter a generative model; pixels of undetected people next to a detected one can be filled by LaMa (T-09 notes). (3) Say 'no third-party cloud service', not 'fully offline'.
 
 ---
 <!-- COMMENTS:END -->

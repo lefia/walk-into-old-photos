@@ -31,7 +31,8 @@ Deliverables:
 | P2 | Real-ESRGAN, interactive demo UI | when time allows |
 | Out of scope | User study with elders, private family photos, audio, invented story text (captions in the elder's voice), colorization, face restoration, face animation, BOPBL scratch removal | — |
 
-**Compute.** GPU work runs on the lab GPU server (GPU model and VRAM: TBD, fill in here). Colab
+**Compute.** GPU work runs on the lab GPU server (RTX 2080 Ti 11 GB and RTX 3090 24 GB, driver 580,
+CUDA 13.0; set `CUDA_DEVICE_ORDER=PCI_BUS_ID` with `CUDA_VISIBLE_DEVICES`, see T-04). Colab
 (Lefia's ~200 compute units, L4 / A100) is the fallback. M1–M4 and M6 each fit a 16 GB GPU when the
 model is freed between modules; M6 itself is CPU. SVD (T-17) needs ≥ 16 GB with
 `enable_model_cpu_offload()`, ≥ 24 GB without. The server is shared: check `nvidia-smi`, set
@@ -220,7 +221,9 @@ Metrics: AbsRel, δ<1.25 (median-scaled for the relative model). Ablation: one a
 
 ## 8. Open questions
 - Course final presentation date and report format.
-- SVD license (Stability AI Community License) vs the competition's IP-transfer clause (task T-16).
-- ultralytics (YOLOv8-seg, SAM 2 wrapper) is AGPL-3.0; check against the IP-transfer clause (task T-16).
-- Lab GPU server details: GPU model, VRAM, OS/CUDA driver, how teammates log in, internet access for
-  downloading weights (Hugging Face, GitHub).
+- SVD license (Stability AI Community License) vs the competition's IP-transfer clause: moved to T-17
+  (SVD is not used in the 12/04 entry).
+- ultralytics (YOLOv8-seg, SAM 2 wrapper) is AGPL-3.0: checked in T-16; do not attach source code to
+  the 12/04 entry (see T-16 notes).
+- Lab GPU server details: how teammates log in (GPU model, driver and weight downloads are confirmed,
+  see section 2 and T-04 notes).
