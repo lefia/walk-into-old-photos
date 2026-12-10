@@ -13,11 +13,12 @@ datasets. No private photos, no recordings, no user study.
 
 Deliverables:
 
-1. USR competition entry (2026-12-04, 學習成果展示組): Chinese slides / PDF with a mock-up of the
-   interface + AI-use statement + photo credits table + videos (+ album screenshots). No source code
-   (not required by the rules; ultralytics is AGPL-3.0, see T-16). The finished product is shown at the
-   final on 2026-12-19 (live presentation).
-2. Course final report and presentation (date TBD): method + Experiments 1 and 2.
+1. USR competition entry (2026-12-04, 學習成果展示組 — **submitted**): Chinese slides / PDF with
+   interface mock-ups + AI-use statement + photo credits table + videos (+ album screenshots). No
+   source code attached (not required by the rules; ultralytics is AGPL-3.0, see T-16). Preliminary
+   results 2026-12-11; finished product shown live at the final on 2026-12-19.
+2. Course final report and presentation (**2026-12-16**): method (offline M6 + real-time WebGL 2
+   viewer) + Experiments 1 and 2.
 
 ## 2. Scope and priorities
 
@@ -27,8 +28,10 @@ Deliverables:
 | P0 | Same pipeline on 10–15 public photos (floor 6) | 2026-12-02 night |
 | P0 | Reminiscence album page (5.7) for every processed photo | 2026-12-03 |
 | P0 | Code freeze; Chinese write-up + AI-use statement | 2026-12-03 |
-| P1 | Dynamic mode on 2–3 photos: M5 with SVD (procedural as fallback) | 2026-12-02 night, else after submission |
-| P1 | Experiment 1 (three versions) and Experiment 2 (NYU aging) | 2026-12-10 |
+| P1 | Dynamic mode on 2–3 photos: M5 `procedural` (SVD scoped to Exp 1(a) in `eval/` only, see `docs/decisions.md` 2026-12-10) | 2026-12-02 (Done) |
+| P1 | Interactive WebGL 2 3D album (`src/album3d.py`, real-time counterpart to M6) | 2026-12-12 |
+| P1 | Experiment 1 (three versions, incl. Exp 1(a) SVD baseline in `eval/`) and Experiment 2 (NYU aging) | 2026-12-14 |
+| P0 | Course final report and slides (English) | 2026-12-16 |
 | P1 | SAM 2 mask refinement in M3 | 2026-11-29 |
 | P2 | Real-ESRGAN, interactive demo UI | when time allows |
 | Out of scope | User study with elders, private family photos, audio, invented story text (captions in the elder's voice), colorization, face restoration, face animation, BOPBL scratch removal | — |
@@ -104,11 +107,11 @@ into `photos/<id>/` (gitignored) and runs there. Every module appends one entry 
   `m5.flow_px = [dx, dy]` pixels per loop. Frame i: two copies of `bg_rgb.png` displaced along the
   flow by phases `i/N` and `i/N + 0.5` (via `cv2.remap`, wrap-around), cross-faded with a triangle
   weight so the loop is seamless.
-- `m5.method: svd` (preferred once T-16 clears the license): Stable Video Diffusion img2vid-xt
-  (diffusers) on `bg_rgb.png` resized to fit 1024×576 (long side 1024, orientation kept, sides
-  multiples of 64), `motion_bucket_id` low (`m5.svd_motion_bucket_id`, 40), fixed seed. SVD gives 25
-  frames; take the first N (pad by ping-pong if N > 25), resize back to (H, W), composite the same way.
-  `enable_model_cpu_offload()` on GPUs under 24 GB.
+- `m5.method: svd`: **deferred from the product pipeline** (team decision 2026-12-10). Product dynamic
+  mode uses `procedural` only; SVD img2vid-xt is used exclusively in `eval/` for the Exp 1(a)
+  full-generative baseline (`T-17`), where it runs on `restored.png` resized to fit 1024×576 (long
+  side 1024, orientation kept, sides multiples of 64) with fixed seed and `enable_model_cpu_offload()`
+  on GPUs under 24 GB.
 - Compositing, inward-only feathering:
   `w = clip(distanceTransform(motion_mask) / m5.feather_px, 0, 1)`,
   `frame = w · moved + (1 − w) · bg_rgb`. Where `motion_mask == 0`, pixels are bitwise `bg_rgb.png`.
@@ -192,8 +195,13 @@ each photo "come alive", and use the prompt questions to start a conversation (r
   "fully offline / never touches the cloud" unless the whole pipeline has been run on a local CPU and
   that run is recorded in T-15 notes. If every run of the entry's photos happened on the lab server,
   "no third-party cloud service" is true and may be said; a Colab run breaks it.
-- After 12/04 (before the 12/19 final, P1): "AI transparency view" toggle that overlays
-  `person_alpha` (person, original pixels) and the M4 dilated mask (inpainted area) on the still.
+- Interactive 3D album (`src/album3d.py`, `T-19`): sibling generator to `src/album.py` that builds
+  `outputs/album-3d/` (`file://`-compatible via `data.js` and lazy-loaded `scenes/<id>.js`). Uses the
+  same content/ethics rules and M1–M4 outputs, rendering a smoothed inverse-depth continuous background
+  mesh and planar person quad in real time with hand-written WebGL 2 GLSL (OpenCV `K[R|t]` projection
+  with interactive two-axis orbit, distinct from M6's offline depth-break-dropping z-buffer).
+- Before the 12/19 final (P1, `T-20`): "AI transparency view" toggle that overlays `person_alpha`
+  (person, original pixels) and the M4 dilated mask (inpainted area) on the still.
 
 ## 6. Evaluation (public data only)
 
@@ -222,10 +230,10 @@ Metrics: AbsRel, δ<1.25 (median-scaled for the relative model). Ablation: one a
    `*.ckpt`, `*.safetensors`, `*.onnx`.
 
 ## 8. Open questions
-- Course final presentation date and report format.
-- SVD license (Stability AI Community License) vs the competition's IP-transfer clause: moved to T-17
-  (SVD is not used in the 12/04 entry).
-- ultralytics (YOLOv8-seg, SAM 2 wrapper) is AGPL-3.0: checked in T-16; do not attach source code to
+- Course final report format / submission details (presentation confirmed for 2026-12-16).
+- SVD license (Stability AI Community License) vs the competition's IP-transfer clause: **resolved by
+  scope** (2026-12-10) — SVD is not used in the product pipeline or USR entry; it is used only in
+  `eval/` for the CV course Exp 1(a) baseline on public photos (`T-17`).
+- ultralytics (YOLOv8-seg, SAM 2 wrapper) is AGPL-3.0: checked in T-16; no source code was attached to
   the 12/04 entry (see T-16 notes).
-- Lab GPU server details: how teammates log in (GPU model, driver and weight downloads are confirmed,
-  see section 2 and T-04 notes).
+- Lab GPU server details: GPU model, driver and weight downloads are confirmed (see section 2 and T-04 notes).
