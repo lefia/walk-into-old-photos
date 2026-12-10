@@ -1,10 +1,10 @@
 ---
 id: T-11
 title: USR Chinese write-up, AI statement, photo credits
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-12-03T04:29:09Z'
+updated_date: '2026-12-10T09:05:29Z'
 due_date: '2026-12-04'
 labels:
   - writing
@@ -25,13 +25,19 @@ Competition entry in Traditional Chinese. Sections: 問題緣起, 創作理念, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Write-up covers all five required sections
-- [ ] #2 AI-use statement and photo credits included
-- [ ] #3 Submitted by 2026-12-04
-- [ ] #4 Write-up is built on the four principles in docs/context/project-background.md (truthfulness, portrait privacy, transparency, memory autonomy)
-- [ ] #5 No supervising teacher's name anywhere in submitted files (write-up, album, README); student names and department/year allowed
-- [ ] #6 No 'fully offline' claim unless a local CPU run is recorded; no clinical 'anti-dizziness' claim
+- [x] #1 Write-up covers all five required sections
+- [x] #2 AI-use statement and photo credits included
+- [x] #3 Submitted by 2026-12-04
+- [x] #4 Write-up is built on the four principles in docs/context/project-background.md (truthfulness, portrait privacy, transparency, memory autonomy)
+- [x] #5 No supervising teacher's name anywhere in submitted files (write-up, album, README); student names and department/year allowed
+- [x] #6 No 'fully offline' claim unless a local CPU run is recorded; no clinical 'anti-dizziness' claim
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-10 (@Lefia): Confirmed USR preliminary slides were submitted on time for 2026-12-04 without source code (per T-16). Demo prototype outputs/album-3d/ was prepared for screenshots and live 12/19 showcase.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 
@@ -61,3 +67,9 @@ created: 2026-12-03T04:29:09Z
 
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+USR preliminary entry slides submitted by 2026-12-04 without source code, covering all five sections, AI-use statement, and public photo credits.
+<!-- SECTION:FINAL_SUMMARY:END -->

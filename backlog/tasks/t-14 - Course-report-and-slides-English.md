@@ -4,7 +4,8 @@ title: Course report and slides (English)
 status: To Do
 assignee: []
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-12-01T09:07:00Z'
+updated_date: '2026-12-10T09:05:30Z'
+due_date: '2026-12-16'
 labels:
   - writing
 milestone: m-2
@@ -25,6 +26,12 @@ Method, results of Exp 1 and Exp 2, limitations, demo videos.
 <!-- AC:BEGIN -->
 - [ ] #1 Report and slides ready for the final presentation
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-10 (@Lefia): Course final presentation confirmed for 2026-12-16. Include offline M6 vs. real-time WebGL 2 album3d comparison alongside Exp 1 and Exp 2.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 

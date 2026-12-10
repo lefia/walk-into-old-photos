@@ -27,10 +27,23 @@ packages = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+# insightface depends on opencv-python, which overwrites the cv2/ files of opencv-python-headless.
+# The marker is never true, so uv drops it from the lock; the headless build provides cv2.
+[tool.uv]
+override-dependencies = ["opencv-python; python_version < '3'"]
+
 [tool.uv.sources]
 depth-pro = { git = "https://github.com/apple/ml-depth-pro" }
 
 [dependency-groups]
 dev = [
     "pytest>=8",
+]
+eval = [
+    "accelerate>=1.15.0",
+    "diffusers>=0.41.0",
+    "h5py>=3.16.0",
+    "insightface>=2.1",
+    "onnxruntime>=1.23.2",
+    "scipy>=1.15.3",
 ]

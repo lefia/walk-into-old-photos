@@ -32,7 +32,7 @@ flowchart LR
         M1 -->|restored.png| M3[M3 Segment<br/>YOLOv8-seg + SAM 2]
         M2 -->|depth.npy, K.json| M4[M4 Inpaint<br/>LaMa + cv2.inpaint]
         M3 -->|person_alpha.png| M4
-        M4 -->|bg_rgb.png, bg_depth.npy| M5[M5 Motion<br/>procedural / SVD<br/>dynamic only]
+        M4 -->|bg_rgb.png, bg_depth.npy| M5[M5 Motion<br/>procedural<br/>dynamic only]
         M4 -->|bg_rgb.png, bg_depth.npy| M6
         M5 -->|bg_frames/| M6[M6 Virtual camera<br/>NumPy K R t + numba z-buffer]
         M3 -->|person_alpha.png| M6
@@ -43,15 +43,21 @@ flowchart LR
 
     M6 -->|out_25d.mp4 / out_dynamic.mp4| ALL[run.py --all<br/>outputs/videos/]
     ALL --> ALB[src/album.py<br/>outputs/album/index.html + data.js]
+    M4 -. bg_rgb, bg_depth .-> ALB3D[src/album3d.py<br/>outputs/album-3d/index.html<br/>real-time WebGL 2]
+    M3 -. person_alpha .-> ALB3D
+    M1 -. restored.png .-> ALB3D
     S --> ALB
     AJ --> ALB
-    ALL --> EVAL[eval/<br/>Exp 1 faces, Exp 2 NYU aging]
+    S --> ALB3D
+    AJ --> ALB3D
+    ALL --> EVAL[eval/<br/>Exp 1 faces + SVD baseline, Exp 2 NYU aging]
 ```
 
-- **The person never enters a generative model.** M6 warps the person layer (`restored.png` inside
-  `person_alpha`) with a plane homography `H = K_out (R + t nᵀ / d) K⁻¹`; only the background goes
-  through LaMa (and SVD in dynamic mode).
-- GPU (lab server): M2, M3, M4, SVD. CPU: M1, M5 procedural, M6, album.
+- **The person never enters a generative model in the pipeline.** M6 (and the real-time WebGL 2 viewer
+  in `src/album3d.py`) warps the person layer (`restored.png` inside `person_alpha`) with a plane
+  homography `H = K_out (R + t nᵀ / d) K⁻¹`; only the background goes through LaMa (and `eval/`
+  separately runs SVD on whole public photos as the Exp 1(a) comparison baseline).
+- GPU (lab server): M2, M3, M4, and `eval/` (Exp 1(a) SVD baseline, Exp 1/2 evaluation). CPU: M1, M5 procedural, M6, album/album3d.
 - File names, dtypes and units for every arrow: [`docs/interfaces.md`](docs/interfaces.md).
 
 ## Working on a task (Backlog.md)
@@ -75,8 +81,8 @@ Pick a task whose dependencies are Done, read the spec section it links, work on
 
 ## Quick start
 
-Needs [uv](https://docs.astral.sh/uv/). M1–M6 and the album are implemented (M5 `procedural`; `svd` waits for
-T-17); 11 public samples are in `samples/`.
+Needs [uv](https://docs.astral.sh/uv/). M1–M6 (`m5.method: procedural`), `src/album.py` and `src/album3d.py` are implemented; 11 public samples are in `samples/`. SVD is used
+only in `eval/` for the Exp 1(a) baseline (`T-17`).
 
 Model weights are not in git. Download Depth Pro (1.9 GB) once by hand, or set `m2.model: depth_anything_v2`
 (M2 stops with an error if it is missing); LaMa, YOLOv8-seg, SAM 2 and Depth Anything V2 download
@@ -95,6 +101,7 @@ falls back to English.
 ```bash
 uv sync                                   # creates .venv from uv.lock
 uv run python run.py --photo golden --mode 25d
+uv run python -m src.album3d               # interactive album -> outputs/album-3d/index.html
 uv run pytest -q
 ```
 

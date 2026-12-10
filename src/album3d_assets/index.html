@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>走進老照片｜回憶相簿</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="album3d.css">
+  <script src="data.js" defer></script>
+  <script src="album3d.js" defer></script>
+</head>
+<body>
+  <main class="desk">
+    <!-- Contents spread: left = title page with the 陪伴 3 不 note, right = the photos -->
+    <section id="front" class="view" aria-labelledby="album-title">
+      <div class="book">
+        <div class="page left">
+          <div class="page-inner title-page">
+            <p class="kicker">回憶相簿</p>
+            <h1 id="album-title" class="album-title">走進老照片</h1>
+            <p class="intro">一起看照片，聊聊想起的往事。</p>
+            <div class="ornament" aria-hidden="true"><span></span>✦<span></span></div>
+            <section class="note" aria-labelledby="guide-heading">
+              <h2 id="guide-heading">陪伴 3 不</h2>
+              <ol>
+                <li>不糾正細節對錯。</li>
+                <li>不強迫回答，沒興趣就換下一張。</li>
+                <li>不預設正面情緒，勾起思念或悲傷時先暫停。</li>
+              </ol>
+            </section>
+            <p class="folio folio-left" aria-hidden="true">1</p>
+          </div>
+        </div>
+        <div class="page right">
+          <div class="page-inner">
+            <h2 class="page-heading">照片目錄</h2>
+            <ul id="grid" class="photo-grid" aria-label="相簿照片"></ul>
+            <p class="folio folio-right" aria-hidden="true">2</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Photo spread: left = the photo with its album caption, right = conversation + story lines -->
+    <article id="photo" class="view" hidden aria-labelledby="photo-place">
+      <nav class="toolbar" aria-label="翻頁">
+        <a href="#" class="back">← 回到目錄</a>
+        <span class="pager-buttons">
+          <button type="button" class="ghost" data-step="-1">‹ 上一張</button>
+          <span class="counter"></span>
+          <button type="button" class="ghost" data-step="1">下一張 ›</button>
+        </span>
+      </nav>
+      <div class="book">
+        <div class="page left">
+          <div class="page-inner media">
+            <div class="mount" id="mount">
+              <div class="stage" id="stage">
+                <img id="still" alt="">
+                <canvas id="view" hidden aria-label="可移動視角的照片"></canvas>
+                <p class="hint" id="hint" hidden>移動滑鼠或手指，換個角度看</p>
+                <p class="loading" id="loading" hidden>照片準備中…</p>
+              </div>
+              <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
+              <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+            </div>
+            <div class="photo-caption">
+              <div class="caption-head">
+                <h2 id="photo-place" class="caption-place"></h2>
+                <div class="media-actions">
+                  <button type="button" id="walk-in">走進照片</button>
+                  <button type="button" class="secondary" id="walk-out" hidden>回到原照片</button>
+                  <div class="range-control" id="range-control" hidden>
+                    <button type="button" class="secondary small" id="range-toggle" aria-expanded="false" aria-controls="range-panel">調整幅度</button>
+                    <div class="range-panel" id="range-panel" hidden>
+                      <label for="range">移動幅度</label>
+                      <input id="range" type="range" min="0.2" max="1" step="0.05">
+                      <output id="range-value" for="range"></output>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="ai-note" id="ai-note" hidden>人物取自原照片，只經過平面透視變換；人物與物件後方被遮住的背景由 AI（LaMa）補全。</p>
+              <p class="media-status" id="status" role="status"></p>
+              <p class="caption-title" id="photo-title" lang="en"></p>
+              <p class="caption-text" id="caption" hidden></p>
+              <p class="credit" id="credit"></p>
+            </div>
+            <p class="folio folio-left" aria-hidden="true"></p>
+          </div>
+        </div>
+        <div class="page right">
+          <div class="page-inner talk">
+            <section class="prompts" aria-labelledby="talk-heading">
+              <h3 id="talk-heading" class="page-heading">一起聊聊</h3>
+              <ol id="questions"></ol>
+            </section>
+            <section class="story" aria-labelledby="story-heading">
+              <h3 id="story-heading" class="page-heading">這段時光由您來說</h3>
+              <div class="ruled" aria-hidden="true"></div>
+            </section>
+            <p class="folio folio-right" aria-hidden="true"></p>
+          </div>
+        </div>
+      </div>
+      <nav class="toolbar toolbar-bottom" aria-label="翻頁（下方）">
+        <a href="#" class="back">← 回到目錄</a>
+        <span class="pager-buttons">
+          <button type="button" class="ghost" data-step="-1">‹ 上一張</button>
+          <span class="counter"></span>
+          <button type="button" class="ghost" data-step="1">下一張 ›</button>
+        </span>
+      </nav>
+    </article>
+    <noscript><p class="noscript">請在瀏覽器中啟用 JavaScript，才能開啟相簿。</p></noscript>
+  </main>
+
+  <!-- Closed album cover; hinges open on the left spine to reveal the contents spread. -->
+  <div class="cover" id="cover" hidden>
+    <div class="cover-board" id="cover-board">
+      <div class="cover-face cover-front">
+        <div class="cover-frame">
+          <p class="cover-kicker">回憶相簿</p>
+          <p class="cover-title">走進老照片</p>
+          <p class="cover-sub">一起看照片，聊聊想起的往事。</p>
+          <button type="button" class="cover-open" id="cover-open">翻開相簿</button>
+        </div>
+      </div>
+      <div class="cover-face cover-back" aria-hidden="true"></div>
+    </div>
+  </div>
+</body>
+</html>
