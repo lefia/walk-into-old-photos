@@ -1,0 +1,220 @@
+import base64
+import io
+import json
+import re
+
+import numpy as np
+import pytest
+from PIL import Image
+
+import run as pipeline
+from eval.common import SHOWCASE
+from src import album3d
+from src.album import DEFAULT_QUESTIONS
+from src.common.io import load_npy, load_rgb, save_gray, save_npy
+from tests.conftest import VALID_SOURCE, write_sample
+from tests.test_m6 import write_synthetic
+
+H, W = 64, 96
+
+
+def add_photo(roots, photo_id, *, source=VALID_SOURCE, alpha=None):
+    samples, photos = roots
+    write_sample(samples, photo_id, size=(100, 150), source=source)
+    write_synthetic(photos / photo_id, h=H, w=W)
+    if alpha is not None:
+        save_gray(photos / photo_id / "person_alpha.png", alpha)
+
+
+def read_cards(output):
+    text = (output / "data.js").read_text(encoding="utf-8")
+    assert text.startswith("window.ALBUM3D = ") and text.rstrip().endswith(";")
+    return json.loads(text.removeprefix("window.ALBUM3D = ").rstrip().removesuffix(";"))
+
+
+def read_scene(output, photo_id):
+    text = (output / "scenes" / f"{photo_id}.js").read_text(encoding="utf-8")
+    head = f'(window.ALBUM3D_SCENES = window.ALBUM3D_SCENES || {{}})["{photo_id}"] = '
+    assert text.startswith(head)
+    return json.loads(text.removeprefix(head).rstrip().removesuffix(";"))
+
+
+def decode(uri):
+    return np.asarray(Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))))
+
+
+def unpack(packed, near, far):
+    """The decoding in album3d.js."""
+    q = (packed[..., 0].astype(float) * 256 + packed[..., 1]) / 65535
+    return 1 / (1 / far + q * (1 / near - 1 / far))
+
+
+# ---------------------------------------------------------------- contract with run.py and eval/
+
+def test_source_validation_constants_match_run_py():
+    assert album3d.SOURCE_KEYS == pipeline.SOURCE_KEYS
+    assert album3d.ALLOWED_LICENSES == pipeline.ALLOWED_LICENSES
+    assert album3d.DEFAULT_PHOTOS == SHOWCASE
+    assert set(album3d.RANGE_OVERRIDE) <= set(album3d.DEFAULT_PHOTOS)
+
+
+@pytest.mark.parametrize("source", [
+    {**VALID_SOURCE, "license": "CC BY-SA"}, {**VALID_SOURCE, "license": ["CC0"]}, {**VALID_SOURCE, "title": " "},
+    {**VALID_SOURCE, "year": 1940}, {**VALID_SOURCE, "year": True},
+    {k: v for k, v in VALID_SOURCE.items() if k != "retrieved"}, VALID_SOURCE])
+def test_source_validation_agrees_with_run_py(roots, source):
+    sample = write_sample(roots[0], "x", source=source)
+    try:
+        pipeline.validate_source(sample)
+        accepted = True
+    except pipeline.InputError:
+        accepted = False
+    if accepted:
+        assert album3d.read_source(sample) == source
+    else:
+        with pytest.raises(ValueError):
+            album3d.read_source(sample)
+
+
+# ---------------------------------------------------------------- depth packing
+
+def test_pack_inverse_depth_roundtrip():
+    inv = np.linspace(1 / 1.5, 1 / 15, 120)[None].repeat(80, 0)
+    packed, near, far = album3d.pack_inverse_depth((1 / inv).astype(np.float32))
+    assert packed.dtype == np.uint8 and packed.shape == (80, 120, 3) and not packed[..., 2].any()
+    assert 1.4 < near < far < 16
+    # inside, away from the filters' borders, a ramp survives the clean-up and the 16-bit packing
+    np.testing.assert_allclose(1 / unpack(packed, near, far)[10:-10, 10:-10], inv[10:-10, 10:-10], rtol=0.02)
+
+
+def test_pack_inverse_depth_keeps_a_depth_break():
+    depth = np.full((64, 64), 10.0, np.float32)
+    depth[:, :32] = 2.0
+    z = unpack(*album3d.pack_inverse_depth(depth))
+    assert z[32, 25] == pytest.approx(2, rel=1e-3) and z[32, 38] == pytest.approx(10, rel=1e-3)
+
+
+@pytest.mark.parametrize("depth", [np.full((40, 50), 3.0, np.float32), np.full((40, 50), 3.0, np.float64)])
+def test_pack_inverse_depth_flat(depth):
+    packed, near, far = album3d.pack_inverse_depth(depth)
+    assert np.isfinite([near, far]).all() and not packed.any()
+    np.testing.assert_allclose(unpack(packed, near, far), 3.0, rtol=1e-6)
+
+
+# ---------------------------------------------------------------- bundle
+
+def test_build_subset_and_person_bbox_preserves_feather(roots, tmp_path):
+    alpha = np.zeros((H, W), np.uint8)
+    alpha[19:41, 29:51] = 3  # feather ring, far below 128
+    alpha[20:40, 30:50] = 255
+    add_photo(roots, "a", alpha=alpha)
+    add_photo(roots, "b")
+    add_photo(roots, "unused")
+    out = tmp_path / "album-3d"
+    (out / "check").mkdir(parents=True)
+    (out / "check" / "keep.txt").write_text("x", encoding="utf-8")
+
+    assert album3d.build_album3d(["b", "a"], *roots, out) == 2
+    assert sorted(p.name for p in out.iterdir()) == ["album3d.css", "album3d.js", "check", "data.js", "index.html",
+                                                     "scenes", "stills", "style.css"]
+    assert (out / "check" / "keep.txt").read_text(encoding="utf-8") == "x"
+
+    cards = read_cards(out)
+    assert [c["id"] for c in cards] == ["b", "a"]
+    for c in cards:
+        assert (out / c["still"]).is_file() and (out / c["scene"]).is_file()
+        assert c["license"] == "CC0" and c["questions"] == list(DEFAULT_QUESTIONS) and c["holding"] is None
+        assert c["aspect"] == 1.5 and c["range"] == album3d.DEFAULT_RANGE
+    assert load_rgb(out / "stills" / "a.jpg")[50, 75, 0] > 150  # RGB, not BGR
+
+    s = read_scene(out, "a")
+    meta, photo = s["meta"], roots[1] / "a"
+    assert meta["person_bbox"] == {"x0": 29, "y0": 19, "x1": 51, "y1": 41}
+    assert (meta["width"], meta["height"]) == (W, H) and meta["K"]["fx"] == 120
+    person = decode(s["person"])
+    np.testing.assert_array_equal(person[..., 3], alpha[19:41, 29:51])
+    np.testing.assert_array_equal(person[..., :3], load_rgb(photo / "restored.png")[19:41, 29:51])  # unchanged pixels
+    assert decode(s["bg"]).shape == (H, W, 3)
+    z = unpack(decode(s["depth"]), meta["depth_packing"]["near_m"], meta["depth_packing"]["far_m"])
+    np.testing.assert_allclose(z, load_npy(photo / "bg_depth.npy"), rtol=1e-3)
+
+    # a smaller build into the same folder lists only its own photos
+    assert album3d.build_album3d(["a"], *roots, out) == 1
+    assert [c["id"] for c in read_cards(out)] == ["a"]
+
+
+@pytest.mark.parametrize("value", [0, 127])
+def test_no_person_layer_below_the_contract_threshold(roots, tmp_path, value):
+    add_photo(roots, "a", alpha=np.full((H, W), value, np.uint8))
+    album3d.build_album3d(["a"], *roots, tmp_path / "out")
+    s = read_scene(tmp_path / "out", "a")
+    assert s["person"] is None and s["meta"]["person_bbox"] is None
+
+
+def test_cards_only_keeps_scenes_and_needs_them(roots, tmp_path):
+    add_photo(roots, "a")
+    out = tmp_path / "out"
+    with pytest.raises(ValueError, match="without --cards"):
+        album3d.build_album3d(["a"], *roots, out, cards_only=True)
+    album3d.build_album3d(["a"], *roots, out)
+    full, scene = read_cards(out), (out / "scenes" / "a.js").read_bytes()
+    (roots[0] / "a" / "album.json").write_text(json.dumps({"place": "永樂町"}), encoding="utf-8")
+    album3d.build_album3d(["a"], *roots, out, cards_only=True)
+    assert read_cards(out) == [{**full[0], "place": "永樂町"}]
+    assert (out / "scenes" / "a.js").read_bytes() == scene
+
+
+def test_processed_samples_order_and_filter(roots):
+    for pid in ("zzz", "kensei-bike", "golden", "_scratch"):
+        add_photo(roots, pid)
+    write_sample(roots[0], "unprocessed")
+    assert album3d.processed_samples(*roots) == ["golden", "kensei-bike", "zzz"]
+
+
+def test_bundle_opens_from_file_url():
+    """No server: no fetch/XHR, no external script, style, font or image."""
+    for name in ("index.html", "album3d.css", "album3d.js"):
+        text = (album3d.ASSETS / name).read_text(encoding="utf-8")
+        assert not re.search(r"\bfetch\s*\(|XMLHttpRequest|@import|import\s*\(|type=\"module\"", text), name
+        assert not re.search(r"(src|href)\s*=\s*\"(https?:)?//", text), name
+        assert not re.search(r"url\(\s*[\"']?(https?:)?//", text), name
+    html = (album3d.ASSETS / "index.html").read_text(encoding="utf-8")
+    for name in ("style.css", "album3d.css", "data.js", "album3d.js"):
+        assert f'"{name}"' in html
+
+
+# ---------------------------------------------------------------- refusals: nothing may be written
+
+def refused(roots, ids, out, match):
+    with pytest.raises(ValueError, match=match):
+        album3d.build_album3d(ids, *roots, out)
+    assert not out.exists()
+
+
+def test_rejects_invalid_or_disallowed_license(roots, tmp_path):
+    add_photo(roots, "good")
+    add_photo(roots, "sa", source={**VALID_SOURCE, "license": "CC BY-SA"})
+    add_photo(roots, "none", source=None)
+    add_photo(roots, "empty", source={**VALID_SOURCE, "author": ""})
+    out = tmp_path / "out"
+    refused(roots, ["good", "sa"], out, "not allowed")
+    refused(roots, ["good", "none"], out, "source.json")
+    refused(roots, ["good", "empty"], out, "author")
+
+
+def test_rejects_unprocessed_unknown_and_bad_questions(roots, tmp_path):
+    add_photo(roots, "a")
+    (roots[1] / "a" / "bg_depth.npy").unlink()
+    add_photo(roots, "q")
+    (roots[0] / "q" / "album.json").write_text(json.dumps({"questions": ["one"]}), encoding="utf-8")
+    out = tmp_path / "out"
+    refused(roots, ["a"], out, "bg_depth.npy")
+    refused(roots, ["nope"], out, "no sample folder")
+    refused(roots, ["q"], out, "questions")
+
+
+def test_rejects_layers_of_different_size(roots, tmp_path):
+    add_photo(roots, "a")
+    save_npy(roots[1] / "a" / "bg_depth.npy", np.full((H, W - 8), 3.0, np.float32))
+    with pytest.raises(ValueError, match="size"):
+        album3d.build_album3d(["a"], *roots, tmp_path / "out")
