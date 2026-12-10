@@ -1,0 +1,2 @@
+m3:
+  yolo_conf: 0.1   # group photo: at 0.4 many faces are missed (T-21)

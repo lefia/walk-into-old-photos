@@ -87,6 +87,8 @@ into `photos/<id>/` (gitignored) and runs there. Every module appends one entry 
 
 ### M3 Segment
 - YOLOv8-seg, class `person`, confidence ≥ `m3.yolo_conf` (0.4); union of all person masks.
+  Run at input sizes 640, 1536 and 2048; the larger two only add people shorter than 0.4 of the image height.
+  Group photos may set a lower `m3.yolo_conf` in their own `config.yaml`.
 - Soft alpha: feather the binary mask by `m3.feather_px` (Gaussian). Interior stays 255.
 - No person found → all-zero `person_alpha.png` (pipeline continues, person layer skipped).
 - Then refine with SAM 2 using the YOLO boxes as prompts (`m3.refine: sam2`, default), via ultralytics

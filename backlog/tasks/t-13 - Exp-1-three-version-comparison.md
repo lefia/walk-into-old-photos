@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@Lefia'
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-12-10T14:34:18Z'
+updated_date: '2026-12-10T15:06:51Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -84,6 +84,8 @@ Checks done on these numbers (outputs/eval/exp1-diag/, gitignored):
 - (b) LIMITATION, must be said in the report: person MAE 0.000 covers only the core of the M3 mask, so it cannot see people M3 missed. nano-school face 12 (the child partly hidden behind another): the head is outside the mask and the background fill erased it. taihei-restaurant face 5: the cap is partly refilled. nano-school face 11: the child behind is kept but ArcFace drops to 0.50, detection 0.40. So 'faces stay exact' holds for segmented people only.
 - Low ArcFace for kensei-children face 6 and the three taroko-gorge faces: small, dark or profile faces that look unchanged by eye.
 - mean flow differs about 8x between (a) and (b) (1.44 vs 0.17 px), so a lower RAFT error for (b) partly means less motion; do not present it as pure quality.
+
+2026-12-10 CORRECTION: the Exp 1 table above is superseded, use the one in T-21. It scored only faces inside the old M3 masks (12 of 40 in nano-school, 9 of 45 in taroko-field-trip). New ArcFace mean: (a) 0.213 at detection 0.545, (b) 0.948 at 0.976. The nano-school and taihei-restaurant mask problems listed above are fixed in T-21.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -102,5 +104,5 @@ Assigned 2026-12-01 (Lefia): after the USR deadline. Course report date still TB
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Exp 1 run on all 11 photos. ArcFace mean: (a) SVD 0.211 vs (b) 2.5D 0.950; dynamic subset (n=3) (a) 0.155, (b) 0.916, (c) 0.916. Tables and caveats in the notes; follow-up to consider: M3 misses partly hidden people, whose faces the background fill can alter.
+Exp 1 run on all 11 photos; final numbers are in T-21 after the M3 fix. ArcFace mean: (a) SVD 0.213 vs (b) 2.5D 0.948; dynamic subset (n=3) (a) 0.163, (b) 0.922, (c) 0.921.
 <!-- SECTION:FINAL_SUMMARY:END -->
