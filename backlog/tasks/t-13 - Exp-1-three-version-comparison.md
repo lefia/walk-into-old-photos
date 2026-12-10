@@ -1,11 +1,11 @@
 ---
 id: T-13
 title: 'Exp 1: three-version comparison'
-status: To Do
+status: Done
 assignee:
   - '@Lefia'
 created_date: '2026-11-27T06:30:39Z'
-updated_date: '2026-12-10T09:32:52Z'
+updated_date: '2026-12-10T14:34:18Z'
 due_date: '2026-12-14'
 labels:
   - experiment
@@ -26,9 +26,15 @@ Full-generative baseline vs 25d vs dynamic: ArcFace mean/min, person-region chan
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Results table for every available version
-- [ ] #2 Script in eval/ reproduces it
+- [x] #1 Results table for every available version
+- [x] #2 Script in eval/ reproduces it
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Smoke on golden + river-fishermen. 2. exp1_eval --all after T-17. 3. Record tables.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -50,6 +56,34 @@ CUDA_VISIBLE_DEVICES=<id> uv run --group eval python -m eval.exp1_eval --all
 cat outputs/eval/exp1/summary.md    # paste into these notes for T-14
 ```
 ArcFace runs on CPU (about 1 s per frame locally).
+
+2026-12-10 official run (code b65aef7, 11 photos, all M2 models match the official config):
+
+## Full set: (a) vs (b), n = 11
+
+Photos: golden, kensei-bike, kensei-children, kensei-veranda, market-entrance, nano-school, peng-family, river-fishermen, taihei-restaurant, taroko-field-trip, taroko-gorge
+
+| version | photos | photos with faces | ArcFace mean ↑ | ArcFace min ↑ | face det. rate ↑ | person MAE pre-encode ↓ | person MAE decoded ↓ | RAFT warp err ↓ | mean flow (px) | valid flow |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| (a) full generative (SVD) | 11 | 10 | 0.211 | -0.087 | 0.597 | N/A (no camera pose) | N/A (no camera pose) | 3.626 | 1.444 | 0.949 |
+| (b) 2.5D | 11 | 11 | 0.950 | 0.347 | 0.965 | 0.000 | 1.258 | 1.153 | 0.169 | 0.992 |
+
+## Dynamic subset: (a) vs (b) vs (c), n = 3
+
+Photos: river-fishermen, taroko-gorge, taroko-field-trip
+
+| version | photos | photos with faces | ArcFace mean ↑ | ArcFace min ↑ | face det. rate ↑ | person MAE pre-encode ↓ | person MAE decoded ↓ | RAFT warp err ↓ | mean flow (px) | valid flow |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| (a) full generative (SVD) | 3 | 3 | 0.155 | -0.056 | 0.502 | N/A (no camera pose) | N/A (no camera pose) | 4.349 | 1.527 | 0.923 |
+| (b) 2.5D | 3 | 3 | 0.916 | 0.686 | 0.996 | 0.000 | 1.488 | 1.053 | 0.174 | 0.992 |
+| (c) dynamic | 3 | 3 | 0.916 | 0.655 | 0.987 | 0.000 | 1.487 | 1.083 | 0.175 | 0.992 |
+
+Checks done on these numbers (outputs/eval/exp1-diag/, gitignored):
+- Resolution control: the photo resized to SVD size and back, without SVD, keeps ArcFace 0.898 (detection 0.993). SVD frame 0 is already 0.257, so the low score of (a) is not just lost resolution. Single-frame diagnostic, not a reported metric.
+- ArcFace of (a) is over tracked detections only; a tracker can end on another person, so always quote it with the 0.597 detection rate. kensei-bike has no tracked face at all in (a) and is missing from the ArcFace mean (10 photos, not 11).
+- (b) LIMITATION, must be said in the report: person MAE 0.000 covers only the core of the M3 mask, so it cannot see people M3 missed. nano-school face 12 (the child partly hidden behind another): the head is outside the mask and the background fill erased it. taihei-restaurant face 5: the cap is partly refilled. nano-school face 11: the child behind is kept but ArcFace drops to 0.50, detection 0.40. So 'faces stay exact' holds for segmented people only.
+- Low ArcFace for kensei-children face 6 and the three taroko-gorge faces: small, dark or profile faces that look unchanged by eye.
+- mean flow differs about 8x between (a) and (b) (1.44 vs 0.17 px), so a lower RAFT error for (b) partly means less motion; do not present it as pure quality.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -64,3 +98,9 @@ Assigned 2026-12-01 (Lefia): after the USR deadline. Course report date still TB
 
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Exp 1 run on all 11 photos. ArcFace mean: (a) SVD 0.211 vs (b) 2.5D 0.950; dynamic subset (n=3) (a) 0.155, (b) 0.916, (c) 0.916. Tables and caveats in the notes; follow-up to consider: M3 misses partly hidden people, whose faces the background fill can alter.
+<!-- SECTION:FINAL_SUMMARY:END -->
