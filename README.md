@@ -224,8 +224,7 @@ request per task, a fixed file contract between modules, and AI coding agents gu
 | Lefia ([@lefia](https://github.com/lefia)) | Project lead and integration; sample photos and motion masks; tests; Exp 1 and Exp 2; SVD baseline; 3D album; licence checks |
 | [@MarginalpersonQQ](https://github.com/MarginalpersonQQ) | M1 Prepare, M2 Depth, M6 Virtual camera, batch run on all photos |
 | [@Chiwa42](https://github.com/Chiwa42) | M3 Segment, M4 Inpaint, M5 Motion, reminiscence album |
-| Petlu Linu Zenas Paul | Course report and slides |
-| Lonappan Dhandapani Logesh | Course report and slides |
+| Two more team members | Course report and slides |
 
 ## AI use
 

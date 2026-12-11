@@ -5,8 +5,8 @@ Context for humans and agents (as of 2026-11-27).
 ## Course
 
 - Computer Vision (taught in English), 2026–27 first semester (ROC 115-1).
-- Final project, Group 3, 5 members: 方廷原, 邱晏鈞, Lefia, Petlu Linu Zenas Paul,
-  Lonappan Dhandapani Logesh. Work is organized by task (Backlog.md, `backlog/tasks/`), not by person.
+- Final project, Group 3, 5 members (Lefia, MarginalpersonQQ, Chiwa42 and two teammates who write the
+  report). Work is organized by task (Backlog.md, `backlog/tasks/`), not by person.
 - Proposal presented 2026-11-11. Since then the scope was simplified (see `docs/decisions.md`,
   2026-11-27): no user study, no private photos, public resources only.
 
