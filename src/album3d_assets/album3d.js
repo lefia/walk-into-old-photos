@@ -3,22 +3,32 @@
 // SVG feTurbulence fallbacks in album3d.css, which stay in place if this fails).
 (function bakeTextures() {
   try {
-    const tile = (w, h, px) => {
+    const tile = (w, h, px, opaque) => {
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const g = c.getContext("2d"), im = g.createImageData(w, h);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(im.data, 4 * (y * w + x), x, y);
       g.putImageData(im, 0, 0);
-      return `url(${c.toDataURL("image/png")})`;
+      return `url(${c.toDataURL(opaque ? "image/jpeg" : "image/png", 0.88)})`;
     };
     const root = document.documentElement.style;
     root.setProperty("--noise", tile(160, 160, (d, i) => {
       d[i] = 107; d[i + 1] = 89; d[i + 2] = 56; d[i + 3] = Math.random() * 30;
     }));
-    const rows = Array.from({ length: 256 }, () => Math.random());
-    root.setProperty("--grain", tile(256, 256, (d, i, x, y) => {
-      const r = 0.65 * rows[y] + 0.35 * Math.random();
-      d[i] = 140; d[i + 1] = 107; d[i + 2] = 77; d[i + 3] = r * 48;
-    }));
+    // Walnut desk top: four planks, each with its own tone and grain; tiles in both directions.
+    const TW = 768, TH = 512, PLANK = 128, TAU = 2 * Math.PI;
+    const streak = Array.from({ length: TH }, () => Math.random());
+    const plank = Array.from({ length: TH / PLANK }, () => ({
+      tone: 0.86 + 0.22 * Math.random(), joint: Math.floor(Math.random() * TW),
+      a: TAU * Math.random(), b: TAU * Math.random(), c: 0.18 + 0.1 * Math.random() }));
+    root.setProperty("--wood", tile(TW, TH, (d, i, x, y) => {
+      const k = Math.floor(y / PLANK), p = plank[k], yy = y - k * PLANK;
+      const wave = 9 * Math.sin(TAU * x / TW + p.a) + 4 * Math.sin(2 * TAU * x / TW + p.b);
+      const ring = 0.5 + 0.5 * Math.sin((yy + wave) * p.c + 2.2 * Math.sin(yy * 0.06 + p.a));
+      const fine = streak[k * PLANK + ((Math.floor(yy + wave / 3) % PLANK) + PLANK) % PLANK];
+      let v = p.tone * (0.78 + 0.2 * ring + 0.16 * fine + 0.05 * Math.random());
+      if (yy < 2 || Math.abs(x - p.joint) < 1) v *= 0.45; else if (yy === 2) v *= 1.18;
+      d[i] = 92 * v; d[i + 1] = 58 * v; d[i + 2] = 34 * v; d[i + 3] = 255;
+    }, true));
   } catch (e) { /* keep the CSS textures */ }
 })();
 // 3D reminiscence album: front page grid + photo pages (#/photo/<id>). Still photo first; 「走進照片」
@@ -214,11 +224,12 @@ function loadSceneData(photo) {
 // ------------------------------------------------------------------ pages
 const front = $("front"), page = $("photo"), stage = $("stage"), still = $("still"), canvas = $("view");
 const hint = $("hint"), loading = $("loading"), status = $("status");
-const walkIn = $("walk-in"), walkOut = $("walk-out"), rangeControl = $("range-control");
-const rangeInput = $("range"), rangeValue = $("range-value"), aiNote = $("ai-note");
-const rangeToggle = $("range-toggle"), rangePanel = $("range-panel");
+const walkIn = $("walk-in"), walkOut = $("walk-out"), mount = $("mount");
+const aiToggle = $("ai-toggle"), overlay = $("ai-overlay"), printSheets = $("print-sheets");
+const noteSlot = $("note-slot"), aiLegend = $("ai-legend");
 const cover = $("cover"), coverBoard = $("cover-board");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let aiOn = false, aiToken = 0;
 const narrow = () => window.matchMedia("(max-width: 43.75rem)").matches;
 // Recording hook: the walkthrough script slows CSS animations (CDP) and sets this to match.
 let animSpeed = 1;
@@ -227,19 +238,69 @@ let renderer = null, scene = null, current = -1, walking = false, range = 0.5, t
 const pointer = { x: 0, y: 0 }, view = { x: 0, y: 0 };
 let lastInput = -1e9;
 
-// Four black photo corners (decoration only, hidden from screen readers).
-function corners() {
-  return ["tl", "tr", "bl", "br"].map(c => {
-    const s = element("span", { className: `corner ${c}` });
-    s.setAttribute("aria-hidden", "true");
-    return s;
+// Album mounts: how each photo is fixed to the page, cycled by its place in the album. One kind per photo,
+// never mixed. Decoration only (hidden from screen readers), placed on the paper border around the photo.
+// The contents page has small prints close together: only mounts that stay near the top edge or corners.
+const BRASS = ["brass tl", "brass tr", "brass bl", "brass br"];
+const TAPE_COLORS = ["kraft", "sage", "terracotta", "gold", "slate", "rose"];
+const GRID_MOUNTS = [
+  ["tape top kraft"], BRASS, ["clip"], ["tape top sage"],
+  ["tape top terracotta"], ["tape top slate"], ["tape top gold"], ["tape top rose"],
+];
+const PAGE_MOUNTS = [
+  ["tape tl kraft", "tape tr kraft"],
+  BRASS,
+  ["tape top sage"],
+  ["clip"],
+  ["tape tl terracotta", "tape tr terracotta"],
+  ["tape top gold"],
+  ["tape tl slate", "tape tr slate"],
+  ["tape top rose"],
+];
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+// Build a varied, non-repeating grid mount plan: tapes on one parity of the 4-column checkerboard and
+// shuffled brass/clips on the other, so no two horizontal or vertical neighbours share a mount kind,
+// and every tape draws a distinct random vintage colour before any colour repeats.
+function planGridMounts(count) {
+  const tapeParity = Math.random() < 0.5 ? 0 : 1;
+  let others = [], colors = [];
+  const nextOther = () => { if (!others.length) others = shuffle(["brass", "brass", "clip", "clip"]); return others.pop(); };
+  const nextColor = () => { if (!colors.length) colors = shuffle(TAPE_COLORS); return colors.pop(); };
+  return Array.from({ length: count }, (_, i) => {
+    const parity = ((i >> 2) + (i & 3)) & 1;
+    if (parity === tapeParity) return [`tape top ${nextColor()}`];
+    return nextOther() === "brass" ? BRASS : ["clip"];
   });
 }
-const rangeWords = r => (r < 0.4 ? "輕微" : r < 0.65 ? "適中" : "明顯");
-function showRange() { rangeValue.textContent = rangeWords(range); }
+function applyMount(frame, mount) {
+  frame.querySelectorAll(":scope > .deco").forEach(n => n.remove());
+  frame.append(...mount.map(name => {
+    const s = element("span", { className: `deco ${name}` });
+    if (name.includes("tape top")) s.style.setProperty("--tape-rot", `${(Math.random() * 4 - 2).toFixed(2)}deg`);
+    s.setAttribute("aria-hidden", "true");
+    return s;
+  }));
+}
+function decorate(frame, mounts, index) { applyMount(frame, mounts[index % mounts.length]); }
+
+// The note on the desk next to the buttons: what the current mode needs to say; nothing for the still photo.
+function setStatus(text) { status.textContent = text; showNotes(); }
+function showNotes() {
+  const message = !!status.textContent;
+  aiLegend.hidden = walking || message || !aiOn;
+  noteSlot.classList.toggle("on", message || (!walking && aiOn));
+}
 
 function buildGrid() {
   const grid = $("grid");
+  const gridMounts = planGridMounts(ALBUM.length);
   ALBUM.forEach((p, i) => {
     const li = element("li", { className: "photo-card" });
     li.style.setProperty("--i", String(i));
@@ -248,9 +309,12 @@ function buildGrid() {
     const img = element("img");
     img.src = p.still; img.alt = "";
     const print = element("span", { className: "print" });
-    print.append(img, ...corners());
+    print.append(img);
+    applyMount(print, gridMounts[i]);
     const label = element("span", { className: "label" });
-    label.append(element("span", { className: "place", text: p.place || "地點未記載" }),
+    const place = element("span", { className: "place" });      // 「町名・景物」 takes one line each
+    place.append(...(p.place || "地點未記載").split("・").map(text => element("span", { className: "place-part", text })));
+    label.append(place,
                  element("span", { className: "year", text: String(p.year) }));
     a.setAttribute("aria-label", `${p.place || "地點未記載"}，${p.year}`);
     a.append(print, label);
@@ -273,14 +337,20 @@ function snapshot(v) {
     c.removeAttribute("id");
     c.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
     c.querySelectorAll("canvas").forEach(n => n.remove());
+    // Freeze the print's size too, so a page lying still during the turn does not move at all.
+    const shown = p.querySelector(".mount"), copy = c.querySelector(".mount");
+    if (shown && copy) copy.style.width = `${shown.getBoundingClientRect().width}px`;
     return c;
   });
 }
+let finishFlip = null;
 function flip(oldPages, dir) {
+  finishFlip?.();
   const v = visibleView(), book = v.querySelector(".book");
   const side = dir > 0 ? "next" : "prev";
+  v.classList.remove("fade-in", "slide-next", "slide-prev");   // also left over from a narrower window
   if (reduceMotion || narrow() || !oldPages || oldPages.length !== 2) {
-    v.classList.remove("fade-in", "slide-next", "slide-prev"); void v.offsetWidth;
+    void v.offsetWidth;
     v.classList.add(reduceMotion || !oldPages ? "fade-in" : `slide-${side}`);
     return;
   }
@@ -309,17 +379,25 @@ function flip(oldPages, dir) {
   const reveal = element("div", { className: `flip-cast ${side}-reveal` });
   const land = element("div", { className: `flip-cast ${side}-land` });
   const parts = [under, reveal, leaf, land];
-  for (const n of parts) n.setAttribute("aria-hidden", "true");
+  for (const n of parts) { n.setAttribute("aria-hidden", "true"); n.inert = true; }
   book.append(...parts);
   flipping = true;
-  const done = () => { parts.forEach(n => n.remove()); flipping = false; };
+  let timer = 0;
+  const done = () => {
+    if (finishFlip !== done) return;
+    finishFlip = null;
+    clearTimeout(timer);
+    parts.forEach(n => n.remove());
+    flipping = false;
+  };
+  finishFlip = done;
   leaf.addEventListener("animationend", e => { if (e.target === leaf) done(); });
-  setTimeout(done, 1400 / animSpeed);   // safety net
+  timer = setTimeout(done, 1400 / animSpeed);   // safety net
 }
 
 // ------------------------------------------------------------------ views
 function showPhoto(index) {
-  leave3D(false);
+  hideAI(); leave3D(false);
   current = index;
   const p = ALBUM[index];
   front.hidden = true; page.hidden = false;
@@ -336,24 +414,27 @@ function showPhoto(index) {
   document.querySelectorAll(".counter").forEach(c => { c.textContent = `第 ${index + 1} / ${ALBUM.length} 張`; });
   page.querySelector(".folio-left").textContent = String(2 * index + 3);
   page.querySelector(".folio-right").textContent = String(2 * index + 4);
-  range = p.range; rangeInput.value = String(range); showRange();
+  range = p.range;
+  decorate(mount, PAGE_MOUNTS, index);
   document.title = `${p.place || p.title}｜走進老照片`;
-  if (ALBUM[index + 1]) { const im = new Image(); im.src = ALBUM[index + 1].still; }
+  for (const n of [ALBUM[index + 1], ALBUM[index - 1]]) if (n) { const im = new Image(); im.src = n.still; }
 }
 
 function showFront() {
-  leave3D(false);
+  hideAI(); leave3D(false);
   current = -1;
   page.hidden = true; front.hidden = false;
   document.title = "走進老照片｜回憶相簿";
 }
 
 async function enter3D() {
+  if (current < 0) return;
+  hideAI();
   const p = ALBUM[current], my = ++token;
-  status.textContent = "";
+  setStatus("");
   if (!renderer) {
     try { renderer = createRenderer(canvas); } catch (e) { renderer = null; }
-    if (!renderer) { status.textContent = "這個瀏覽器無法顯示立體視角，請改用最新版 Edge 或 Chrome。"; return; }
+    if (!renderer) { setStatus("這個瀏覽器無法顯示立體視角，請改用最新版 Edge 或 Chrome。"); return; }
   }
   walkIn.disabled = true; loading.hidden = false;
   try {
@@ -362,7 +443,7 @@ async function enter3D() {
     if (my !== token) { renderer.dispose(sc); return; }
     renderer.dispose(scene); scene = sc;
   } catch (e) {
-    if (my === token) { status.textContent = "這張照片的立體資料無法載入，先看原照片。"; walkIn.disabled = false; loading.hidden = true; }
+    if (my === token) { setStatus("這張照片的立體資料無法載入，先看原照片。"); walkIn.disabled = false; loading.hidden = true; }
     return;
   }
   walking = true; loading.hidden = true;
@@ -372,9 +453,9 @@ async function enter3D() {
   canvas.hidden = false; canvas.style.opacity = 0;
   requestAnimationFrame(() => { canvas.style.opacity = 1; });
   still.setAttribute("aria-hidden", "true");
-  stage.classList.add("walking"); stage.tabIndex = 0;
+  stage.classList.add("walking"); mount.classList.add("walking"); stage.tabIndex = 0;
   walkIn.hidden = true; walkIn.disabled = false; walkOut.hidden = false;
-  rangeControl.hidden = false; aiNote.hidden = false; hint.hidden = false; hint.style.opacity = 1;
+  showNotes(); hint.hidden = false; hint.style.opacity = 1;
   walkOut.focus();
   window.__album.ready = true;
 }
@@ -383,12 +464,143 @@ function leave3D(focus = true) {
   token++;
   walking = false;
   canvas.hidden = true; still.removeAttribute("aria-hidden"); loading.hidden = true;
-  stage.classList.remove("walking"); stage.removeAttribute("tabindex");
+  stage.classList.remove("walking"); mount.classList.remove("walking"); stage.removeAttribute("tabindex");
   walkIn.hidden = false; walkIn.disabled = false; walkOut.hidden = true;
-  rangeControl.hidden = true; setRangePanel(false); aiNote.hidden = true; hint.hidden = true;
-  status.textContent = "";
+  hint.hidden = true;
+  setStatus("");
   if (window.__album) window.__album.ready = false;
   if (focus) walkIn.focus();
+}
+
+// ------------------------------------------------------------------ AI transparency view
+// Which pixels are the original person (never sent to a generative model) and which background M4 asked
+// LaMa to fill. Drawn on its own canvas over the still; the photo's own pixels are never touched.
+
+// <dilate> tests/test_album3d.py runs this block in Node against src/common/masks.py.
+// Binary mask (Uint8Array, w x h) dilated with OpenCV's MORPH_ELLIPSE of size 2r + 1, pixel for pixel.
+// Row y + dy of the result is the union of row y's runs widened by the ellipse's half-width at dy.
+function dilateEllipse(mask, w, h, r) {
+  if (r <= 0) return mask.slice();
+  const half = Array.from({ length: 2 * r + 1 }, (_, i) => Math.round(Math.sqrt(r * r - (i - r) * (i - r))));
+  const diff = new Int32Array((w + 1) * h), out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w;) {
+      if (!mask[y * w + x]) { x++; continue; }
+      let end = x + 1;
+      while (end < w && mask[y * w + end]) end++;
+      for (let dy = Math.max(-r, -y); dy <= Math.min(r, h - 1 - y); dy++) {
+        const row = (y + dy) * (w + 1), dx = half[dy + r];
+        diff[row + Math.max(0, x - dx)]++; diff[row + Math.min(w, end + dx)]--;
+      }
+      x = end;
+    }
+  }
+  for (let y = 0; y < h; y++) for (let x = 0, n = 0; x < w; x++) {
+    n += diff[y * (w + 1) + x];
+    out[y * w + x] = n > 0 ? 1 : 0;
+  }
+  return out;
+}
+// </dilate>
+
+const aiLayers = {};                          // photo id -> finished overlay canvas, or null for "no person"
+async function buildAILayer(p) {
+  if (p.id in aiLayers) return aiLayers[p.id];
+  const data = await loadSceneData(p), meta = data.meta, box = meta.person_bbox;
+  if (!data.person || !box) return (aiLayers[p.id] = null);
+  const im = new Image(); im.src = data.person; await im.decode();
+  const r = Math.max(0, p.dilate_px ?? 15), pad = r + 2, W = meta.width, H = meta.height;
+  const x0 = Math.max(0, box.x0 - pad), y0 = Math.max(0, box.y0 - pad);
+  const w = Math.min(W, box.x1 + pad) - x0, h = Math.min(H, box.y1 + pad) - y0;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(im, box.x0, box.y0);
+  const roi = g.getImageData(x0, y0, w, h), px = roi.data, person = new Uint8Array(w * h);
+  for (let k = 0; k < w * h; k++) person[k] = px[4 * k + 3] >= 128 ? 1 : 0;
+  const filled = dilateEllipse(person, w, h, r);
+  // True when a 4-neighbour n pixels away is outside m: gives a crisp outline inside the region.
+  const edge = (m, x, y, k, n) => (x >= n && !m[k - n]) || (x < w - n && !m[k + n])
+                               || (y >= n && !m[k - n * w]) || (y < h - n && !m[k + n * w]);
+  const paint = (k, R, G, B, A) => { px[4 * k] = R; px[4 * k + 1] = G; px[4 * k + 2] = B; px[4 * k + 3] = A; };
+  for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) {
+    if (person[k]) {
+      if (edge(person, x, y, k, 2)) paint(k, 10, 78, 70, 255); else paint(k, 64, 168, 148, 92);
+    } else if (filled[k]) {
+      if (edge(filled, x, y, k, 2)) paint(k, 122, 72, 0, 235);
+      else if ((x + y) % 10 < 3) paint(k, 150, 88, 0, 225);      // diagonal hatch
+      else paint(k, 244, 182, 52, 176);
+    } else paint(k, 0, 0, 0, 0);
+  }
+  g.clearRect(0, 0, W, H);
+  g.putImageData(roi, x0, y0);
+  return (aiLayers[p.id] = c);
+}
+
+async function showAI() {
+  if (current < 0) return;
+  leave3D(false);                             // also cancels a 3D scene that is still loading
+  const p = ALBUM[current], my = ++aiToken;
+  aiOn = true; aiToggle.setAttribute("aria-pressed", "true"); showNotes();
+  loading.hidden = p.id in aiLayers;
+  let layer;
+  try {
+    await still.decode().catch(() => {});
+    layer = await buildAILayer(p);
+  } catch (e) {
+    if (my === aiToken) { hideAI(); setStatus("這張照片的資料無法載入，暫時看不到 AI 處理範圍。"); }
+    return;
+  }
+  if (my !== aiToken) return;
+  loading.hidden = true;
+  if (!layer) { hideAI(); setStatus("此照片未偵測到人物，無 AI 背景補全區域。"); return; }
+  // Same pixel grid as the still; M1 only cuts up to 7 px off the right and bottom, so (0, 0) lines up.
+  overlay.width = still.naturalWidth || layer.width; overlay.height = still.naturalHeight || layer.height;
+  overlay.getContext("2d").drawImage(layer, 0, 0);
+  overlay.hidden = false;
+}
+function hideAI() {
+  aiToken++;
+  if (!aiOn) return;
+  aiOn = false; aiToggle.setAttribute("aria-pressed", "false");
+  overlay.hidden = true; loading.hidden = true;
+  setStatus("");
+}
+const toggleAIView = (on = !aiOn) => (on ? showAI() : hideAI());
+
+// ------------------------------------------------------------------ A4 worksheets (shown only in print)
+function worksheet(p) {
+  const sheet = element("section", { className: "sheet" });
+  const head = element("h1", { className: "sheet-place", text: p.place || "地點未記載" });
+  head.append(element("span", { className: "year", text: String(p.year) }));
+  const img = element("img", { className: "sheet-photo" });
+  img.src = p.still; img.alt = `${p.place || ""} ${p.year} 的老照片`.trim();
+  const facts = element("div", { className: "sheet-facts" });
+  const title = element("p", { className: "sheet-title", text: p.title }); title.lang = "en";
+  facts.append(title);
+  if (p.caption) facts.append(element("p", { text: p.caption }));
+  facts.append(element("p", { text: [p.author, p.license, p.holding && `典藏：${p.holding.name}`].filter(Boolean).join(" · ") }),
+               element("p", { className: "sheet-url", text: `照片來源：${p.url}` }));
+  if (p.holding) facts.append(element("p", { className: "sheet-url", text: `典藏頁面：${p.holding.url}` }));
+  const qs = element("ol");
+  qs.append(...p.questions.map(q => element("li", { text: q })));
+  const lines = element("div", { className: "sheet-lines" });
+  for (let i = 0; i < 4; i++) lines.append(element("span"));
+  const tip = element("aside", { className: "sheet-tip" });
+  tip.append(element("h2", { text: "陪伴 3 不" }), document.querySelector("#front .note ol").cloneNode(true));
+  sheet.append(head, img, facts, element("h2", { text: "一起聊聊" }), qs,
+               element("h2", { text: "這段時光由您來說" }), lines, tip);
+  return sheet;
+}
+// From the contents: one sheet per photo. From a photo: that photo only.
+function fillPrintSheets() {
+  if (printSheets.dataset.for === String(current)) return;
+  printSheets.dataset.for = String(current);
+  printSheets.replaceChildren(...(current < 0 ? ALBUM : [ALBUM[current]]).map(worksheet));
+}
+async function printWorksheets() {
+  fillPrintSheets();
+  await Promise.allSettled([...printSheets.querySelectorAll("img")].map(im => im.decode()));
+  window.print();
 }
 
 function point(clientX, clientY) {
@@ -405,11 +617,14 @@ function route() {
   const i = m ? ALBUM.findIndex(p => p.id === decodeURIComponent(m[1])) : -1;
   if (i === current && (i >= 0 || !front.hidden)) { routed = true; return; }
   const dir = i < 0 ? -1 : current < 0 ? 1 : Math.sign(i - current) || 1;
+  hideAI(); leave3D(false); finishFlip?.();      // before copying, so the page that stays looks the same
   const old = snapshot(visibleView());
+  if (routed) document.body.classList.remove("reveal");   // deal the cards in once, not on every page turn
   if (i >= 0) showPhoto(i); else showFront();
   window.scrollTo(0, 0);
   if (routed) flip(old, dir);
   routed = true;
+  fillPrintSheets();                             // ready early, so Ctrl+P finds the photos loaded
 }
 const go = i => { location.hash = `#/photo/${encodeURIComponent(ALBUM[(i + ALBUM.length) % ALBUM.length].id)}`; };
 
@@ -433,7 +648,8 @@ let frames = 0, fpsT = performance.now();
 window.__album = {
   fps: 0, ready: false, paused: false,
   open: id => { location.hash = `#/photo/${encodeURIComponent(id)}`; },
-  enter3D, leave3D,
+  enter3D, leave3D, toggleAIView,
+  get aiView() { return aiOn && !overlay.hidden; },
   render(ux, uy) { if (scene) renderer.render(scene, range, ux, uy); },
   setRange(r) { range = r; }, get range() { return range; },
   get flipping() { return flipping; },
@@ -445,15 +661,9 @@ walkIn.addEventListener("click", enter3D);
 walkOut.addEventListener("click", () => leave3D());
 document.querySelectorAll("[data-step]").forEach(b =>
   b.addEventListener("click", () => go(current + Number(b.dataset.step))));
-function setRangePanel(open) {
-  rangePanel.hidden = !open;
-  rangeToggle.setAttribute("aria-expanded", String(open));
-}
-rangeToggle.addEventListener("click", () => setRangePanel(rangePanel.hidden));
-rangeInput.addEventListener("input", () => { range = Number(rangeInput.value); showRange(); });
-document.addEventListener("pointerdown", e => {
-  if (!rangePanel.hidden && !rangeControl.contains(e.target)) setRangePanel(false);
-});
+aiToggle.addEventListener("click", () => toggleAIView());
+document.querySelectorAll("[data-print]").forEach(b => b.addEventListener("click", printWorksheets));
+window.addEventListener("beforeprint", () => { hideAI(); leave3D(false); fillPrintSheets(); });
 stage.addEventListener("pointermove", e => { if (walking) point(e.clientX, e.clientY); });
 stage.addEventListener("pointerdown", e => { if (walking) { stage.setPointerCapture(e.pointerId); point(e.clientX, e.clientY); } });
 stage.addEventListener("pointerleave", () => { pointer.x = pointer.y = 0; });
@@ -470,7 +680,8 @@ stage.addEventListener("keydown", e => {
 document.addEventListener("keydown", e => {
   if (!cover.hidden || e.target.matches("input, textarea, select")) return;
   if (current < 0) return;
-  if (e.key === "Escape" && walking) leave3D();
+  if (e.key === "Escape" && aiOn) hideAI();
+  else if (e.key === "Escape" && walking) leave3D();
   else if (e.key === "PageDown" || (e.key === "ArrowRight" && !walking)) go(current + 1);
   else if (e.key === "PageUp" || (e.key === "ArrowLeft" && !walking)) go(current - 1);
 });

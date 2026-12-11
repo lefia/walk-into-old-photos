@@ -202,8 +202,19 @@ each photo "come alive", and use the prompt questions to start a conversation (r
   same content/ethics rules and M1–M4 outputs, rendering a smoothed inverse-depth continuous background
   mesh and planar person quad in real time with hand-written WebGL 2 GLSL (OpenCV `K[R|t]` projection
   with interactive two-axis orbit, distinct from M6's offline depth-break-dropping z-buffer).
-- Before the 12/19 final (P1, `T-20`): "AI transparency view" toggle that overlays `person_alpha`
-  (person, original pixels) and the M4 dilated mask (inpainted area) on the still.
+- Before the 12/19 final (P1, `T-20`):
+  - "AI transparency view" toggle on each photo page that overlays `person_alpha` (original person
+    pixels, untouched by generative models) and the M4 elliptical-dilated mask (`m4.dilate_px`,
+    LaMa-inpainted background region) directly onto the still, computed client-side from the existing
+    `scenes/<id>.js` person alpha so formal server-built scenes do not need rebuilding.
+  - Distinct Traditional Chinese front-page card labels (factual scene descriptors in `album.json`
+    `place`), clean `@media print` A4 worksheets (still + archive facts + source URL + questions +
+    ruled lines + 「陪伴 3 不」, decoupled from `style.css` print rules), curated camera range without
+    a user-facing range slider, centered floating desk dock with zero-shift mode switching (LaMa
+    disclosure carried by the 「AI 處理範圍」 toggle and legend rather than a redundant 3D text
+    block), viewport-fitted fixed-height two-page desktop book (preventing overflow and page-turn
+    shift), and tactile vintage album mounts/tabletop styling (pure CSS/inline SVG, offline
+    `file://`, never filtering photo pixels).
 
 ## 6. Evaluation (public data only)
 
