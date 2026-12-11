@@ -99,7 +99,9 @@ def card(sample: Path) -> dict:
             "license": source["license"], "url": source["url"], "place": album.get("place"),
             "caption": album.get("caption"), "questions": list(questions),
             "holding": HOLDINGS.get(source["url"]), "still": f"stills/{name}.jpg",
-            "scene": f"scenes/{name}.js", "range": RANGE_OVERRIDE.get(sample.name, DEFAULT_RANGE)}
+            "scene": f"scenes/{name}.js", "range": RANGE_OVERRIDE.get(sample.name, DEFAULT_RANGE),
+            # for the AI transparency view: the browser repeats M4's dilation of the person mask
+            "dilate_px": int(load_config(sample / "config.yaml")["m4"]["dilate_px"])}
 
 
 # ---------------------------------------------------------------- 3D layers

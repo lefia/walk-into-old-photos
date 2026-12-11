@@ -2,6 +2,8 @@ import base64
 import io
 import json
 import re
+import shutil
+import subprocess
 
 import numpy as np
 import pytest
@@ -12,6 +14,7 @@ from eval.common import SHOWCASE
 from src import album3d
 from src.album import DEFAULT_QUESTIONS
 from src.common.io import load_npy, load_rgb, save_gray, save_npy
+from src.common.masks import dilate_person_mask
 from tests.conftest import VALID_SOURCE, write_sample
 from tests.test_m6 import write_synthetic
 
@@ -164,11 +167,42 @@ def test_cards_only_keeps_scenes_and_needs_them(roots, tmp_path):
     assert (out / "scenes" / "a.js").read_bytes() == scene
 
 
+def test_dilate_px_follows_the_photo_config(roots, tmp_path):
+    """The AI transparency view repeats M4's dilation, so data.js must carry the radius M4 used."""
+    add_photo(roots, "a")
+    add_photo(roots, "b")
+    out = tmp_path / "out"
+    album3d.build_album3d(["a", "b"], *roots, out)
+    scene = (out / "scenes" / "b.js").read_bytes()
+    (roots[0] / "b" / "config.yaml").write_text("m4: {dilate_px: 22}", encoding="utf-8")
+    album3d.build_album3d(["a", "b"], *roots, out, cards_only=True)
+    assert [c["dilate_px"] for c in read_cards(out)] == [15, 22]
+    assert (out / "scenes" / "b.js").read_bytes() == scene
+
+
+def test_showcase_cards_have_distinct_places():
+    places = [album3d.card(album3d.ROOT / "samples" / pid)["place"] for pid in album3d.DEFAULT_PHOTOS]
+    assert all(p and re.search(r"[\u4e00-\u9fff]", p) for p in places)
+    assert len(set(places)) == len(album3d.DEFAULT_PHOTOS)
+
+
 def test_processed_samples_order_and_filter(roots):
     for pid in ("zzz", "kensei-bike", "golden", "_scratch"):
         add_photo(roots, pid)
     write_sample(roots[0], "unprocessed")
     assert album3d.processed_samples(*roots) == ["golden", "kensei-bike", "zzz"]
+
+
+def test_every_photo_has_one_kind_of_mount():
+    """No tape + clip + brass mixes; the close-set contents grid gets no diagonal tape."""
+    js = (album3d.ASSETS / "album3d.js").read_text(encoding="utf-8")
+    brass = re.search(r"const BRASS = (\[.*?\]);", js).group(1)
+    for name in ("GRID_MOUNTS", "PAGE_MOUNTS"):
+        block = re.search(rf"const {name} = (\[.*?\]);", js, re.S).group(1).replace("BRASS", brass)
+        mounts = json.loads(re.sub(r",\s*\]", "]", block))
+        for mount in mounts:
+            assert len({deco.split()[0] for deco in mount}) == 1, mount
+            assert name == "PAGE_MOUNTS" or mount[0].startswith("brass") or len(mount) == 1, mount
 
 
 def test_bundle_opens_from_file_url():
@@ -181,6 +215,48 @@ def test_bundle_opens_from_file_url():
     html = (album3d.ASSETS / "index.html").read_text(encoding="utf-8")
     for name in ("style.css", "album3d.css", "data.js", "album3d.js"):
         assert f'"{name}"' in html
+
+
+def test_page_has_ai_view_and_worksheets_and_no_range_slider():
+    html, css, js = ((album3d.ASSETS / n).read_text(encoding="utf-8") for n in ("index.html", "album3d.css", "album3d.js"))
+    for node in ("ai-toggle", "ai-overlay", "ai-legend", "print-sheets", "walk-in", "walk-out"):
+        assert f'id="{node}"' in html, node
+    assert re.search(r'id="ai-toggle"[^>]*aria-pressed="false"', html)
+    assert "人物：原照片像素（未生成）" in html and "背景：AI（LaMa）補全區" in html
+    assert "陪伴 3 不" in html and "這段時光由您來說" in html
+    for text in (html, css, js):
+        assert not re.search(r"range-(control|toggle|panel|value)|type=\"range\"", text)
+    for hook in ("fps", "ready", "paused", "open", "enter3D", "leave3D", "render", "setRange", "range", "flipping",
+                 "animSpeed", "toggleAIView", "aiView"):
+        assert re.search(rf"\b{hook}\b", js.split("window.__album = {", 1)[1].split("};", 1)[0]), hook
+    # the album page holds no controls: they lie on the desk, after the book
+    left_page = html.split('<article id="photo"', 1)[1].split('class="page left"', 1)[1].split('class="page right"', 1)[0]
+    assert "<button" not in left_page and "still-note" not in html and "ai-note" not in html
+    dock = html.split('<div class="view-dock">', 1)[1]
+    for node in ("walk-in", "walk-out", "ai-toggle", "ai-legend", "status"):
+        assert f'id="{node}"' in dock, node
+    # every id the script looks up exists in the page
+    for node in re.findall(r'\$\("([\w-]+)"\)', js):
+        assert f'id="{node}"' in html, node
+    assert not re.search(r"(#still|#view|\.stage (img|canvas))[^{}]*\{[^}]*\bfilter\s*:", css)
+
+
+def test_js_dilation_matches_dilate_person_mask(tmp_path):
+    """The overlay shows exactly the region M4 handed to LaMa."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("needs Node.js")
+    js = (album3d.ASSETS / "album3d.js").read_text(encoding="utf-8")
+    block = js.split("// <dilate>", 1)[1].split("// </dilate>", 1)[0].split("\n", 1)[1]
+    mask = np.random.default_rng(0).random((61, 83)) > 0.995
+    mask[0, 0] = mask[60, 40:50] = mask[25:40, 70:83] = True  # corners and borders too
+    for r in (0, 1, 4, 15, 22):
+        script = tmp_path / "dilate.js"
+        script.write_text(f"{block}\nprocess.stdout.write(dilateEllipse(Uint8Array.from("
+                          f"{mask.astype(int).ravel().tolist()}), 83, 61, {r}).join(''));", encoding="utf-8")
+        out = subprocess.run([node, str(script)], capture_output=True, text=True, check=True).stdout
+        got = np.array([c == "1" for c in out]).reshape(mask.shape)
+        np.testing.assert_array_equal(got, dilate_person_mask(mask.astype(np.uint8) * 255, r), err_msg=f"r={r}")
 
 
 # ---------------------------------------------------------------- refusals: nothing may be written

@@ -13,6 +13,10 @@
   <main class="desk">
     <!-- Contents spread: left = title page with the 陪伴 3 不 note, right = the photos -->
     <section id="front" class="view" aria-labelledby="album-title">
+      <div class="toolbar front-bar">
+        <p class="cue"><span aria-hidden="true">✦</span> 點選照片可切換立體視角</p>
+        <button type="button" class="ghost" data-print>列印學習單</button>
+      </div>
       <div class="book">
         <div class="page left">
           <div class="page-inner title-page">
@@ -32,7 +36,7 @@
           </div>
         </div>
         <div class="page right">
-          <div class="page-inner">
+          <div class="page-inner contents">
             <h2 class="page-heading">照片目錄</h2>
             <ul id="grid" class="photo-grid" aria-label="相簿照片"></ul>
             <p class="folio folio-right" aria-hidden="true">2</p>
@@ -50,41 +54,29 @@
           <span class="counter"></span>
           <button type="button" class="ghost" data-step="1">下一張 ›</button>
         </span>
+        <button type="button" class="ghost" data-print>列印學習單</button>
       </nav>
       <div class="book">
         <div class="page left">
           <div class="page-inner media">
+            <div class="mount-wrap">
             <div class="mount" id="mount">
               <div class="stage" id="stage">
-                <img id="still" alt="">
+                <img id="still" alt="" decoding="sync">
+                <canvas id="ai-overlay" hidden role="img" aria-label="AI 處理範圍：人物是原像素，人物周圍與後方的背景由 AI 補全"></canvas>
                 <canvas id="view" hidden aria-label="可移動視角的照片"></canvas>
                 <p class="hint" id="hint" hidden>移動滑鼠或手指，換個角度看</p>
                 <p class="loading" id="loading" hidden>照片準備中…</p>
               </div>
-              <span class="corner tl" aria-hidden="true"></span><span class="corner tr" aria-hidden="true"></span>
-              <span class="corner bl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+            </div>
             </div>
             <div class="photo-caption">
-              <div class="caption-head">
-                <h2 id="photo-place" class="caption-place"></h2>
-                <div class="media-actions">
-                  <button type="button" id="walk-in">走進照片</button>
-                  <button type="button" class="secondary" id="walk-out" hidden>回到原照片</button>
-                  <div class="range-control" id="range-control" hidden>
-                    <button type="button" class="secondary small" id="range-toggle" aria-expanded="false" aria-controls="range-panel">調整幅度</button>
-                    <div class="range-panel" id="range-panel" hidden>
-                      <label for="range">移動幅度</label>
-                      <input id="range" type="range" min="0.2" max="1" step="0.05">
-                      <output id="range-value" for="range"></output>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p class="ai-note" id="ai-note" hidden>人物取自原照片，只經過平面透視變換；人物與物件後方被遮住的背景由 AI（LaMa）補全。</p>
-              <p class="media-status" id="status" role="status"></p>
-              <p class="caption-title" id="photo-title" lang="en"></p>
+              <h2 id="photo-place" class="caption-place"></h2>
               <p class="caption-text" id="caption" hidden></p>
-              <p class="credit" id="credit"></p>
+              <div class="archive-line">
+                <p class="caption-title" id="photo-title" lang="en"></p>
+                <p class="credit" id="credit"></p>
+              </div>
             </div>
             <p class="folio folio-left" aria-hidden="true"></p>
           </div>
@@ -101,6 +93,25 @@
             </section>
             <p class="folio folio-right" aria-hidden="true"></p>
           </div>
+        </div>
+      </div>
+      <!-- The controls lie on the desk, not on the album page. -->
+      <div class="view-dock">
+        <div class="media-actions" role="group" aria-label="照片的看法">
+          <!-- both buttons share one grid cell, so swapping them moves nothing -->
+          <span class="walk-swap">
+            <button type="button" class="walk-in" id="walk-in">走進照片</button>
+            <button type="button" class="dock-button" id="walk-out" hidden>回到原照片</button>
+          </span>
+          <button type="button" class="dock-button ai-toggle" id="ai-toggle" aria-pressed="false" aria-controls="ai-legend">AI 處理範圍</button>
+        </div>
+        <!-- Takes no part in the layout of the book or the buttons, so a note can come and go freely. -->
+        <div class="note-slot" id="note-slot">
+          <ul class="ai-legend" id="ai-legend" hidden>
+            <li><span class="swatch swatch-person" aria-hidden="true"></span>人物：原照片像素（未生成）</li>
+            <li><span class="swatch swatch-fill" aria-hidden="true"></span>背景：AI（LaMa）補全區</li>
+          </ul>
+          <p class="media-status" id="status" role="status"></p>
         </div>
       </div>
       <nav class="toolbar toolbar-bottom" aria-label="翻頁（下方）">
@@ -129,5 +140,8 @@
       <div class="cover-face cover-back" aria-hidden="true"></div>
     </div>
   </div>
+
+  <!-- A4 worksheets, filled by album3d.js; shown only in @media print. -->
+  <div id="print-sheets" aria-hidden="true"></div>
 </body>
 </html>
