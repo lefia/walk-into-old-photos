@@ -118,8 +118,10 @@ def test_build_subset_and_person_bbox_preserves_feather(roots, tmp_path):
     (out / "check" / "keep.txt").write_text("x", encoding="utf-8")
 
     assert album3d.build_album3d(["b", "a"], *roots, out) == 2
-    assert sorted(p.name for p in out.iterdir()) == ["album3d.css", "album3d.js", "check", "data.js", "index.html",
-                                                     "scenes", "stills", "style.css"]
+    assert sorted(p.name for p in out.iterdir()) == ["album3d.css", "album3d.js", "check", "data.js", "fonts",
+                                                     "index.html", "scenes", "stills", "style.css"]
+    assert (out / "fonts" / "Iansui-Regular.woff2").is_file()
+    assert (out / "fonts" / "NotoSerifTC-Regular.woff2").is_file()
     assert (out / "check" / "keep.txt").read_text(encoding="utf-8") == "x"
 
     cards = read_cards(out)

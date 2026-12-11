@@ -358,22 +358,27 @@ function flip(oldPages, dir) {
   // Turning forward lifts the old right page and lays the new left page down; backward the mirror image.
   const lifted = dir > 0 ? oldPages[1] : oldPages[0];
   const landing = dir > 0 ? newPages[0] : newPages[1];
-  const face = (pg, back, half2) => {
-    const f = element("div", { className: `leaf-face ${back ? "leaf-back" : "leaf-front"}${half2 ? " half-2" : ""}` });
+  const STRIPS = 6;
+  const face = (pg, back, slice) => {
+    const f = element("div", { className: `leaf-face ${back ? "leaf-back" : "leaf-front"}` });
+    f.style.setProperty("--slice", String(slice));
     f.append(pg);
     return f;
   };
-  // Inner strip (next to the spine) and outer strip; which half of each page they carry, in strip order.
-  const inner = element("div", { className: "strip inner" }), outer = element("div", { className: "strip outer" });
-  if (dir > 0) {
-    inner.append(face(lifted.cloneNode(true), false, false), face(landing.cloneNode(true), true, true));
-    outer.append(face(lifted, false, true), face(landing, true, false));
-  } else {
-    inner.append(face(lifted.cloneNode(true), false, true), face(landing.cloneNode(true), true, false));
-    outer.append(face(lifted, false, false), face(landing, true, true));
-  }
+  // Chain STRIPS nested strips from the spine outward so the page curls in a smooth arc.
   const leaf = element("div", { className: `leaf ${side}` });
-  leaf.append(inner, outer);
+  leaf.style.setProperty("--n", String(STRIPS));
+  let parent = leaf;
+  for (let k = 0; k < STRIPS; k++) {
+    const strip = element("div", { className: "strip" });
+    const frontSlice = dir > 0 ? k : STRIPS - 1 - k;
+    const backSlice = dir > 0 ? STRIPS - 1 - k : k;
+    const last = k === STRIPS - 1;
+    strip.append(face(last ? lifted : lifted.cloneNode(true), false, frontSlice),
+                 face(last ? landing : landing.cloneNode(true), true, backSlice));
+    parent.append(strip);
+    parent = strip;
+  }
   const under = element("div", { className: `flip-under ${side}` });
   under.append(dir > 0 ? oldPages[0] : oldPages[1]);
   const reveal = element("div", { className: `flip-cast ${side}-reveal` });
@@ -718,7 +723,7 @@ function placeCover() {
 function finishCover() {
   cover.hidden = true;
   cover.classList.remove("opening", "landed");
-  document.body.classList.remove("closed", "opening-book", "cover-shown");
+  document.body.classList.remove("closed", "opening-book", "cover-landed", "cover-shown");
   if (openedByKey) $("grid").querySelector("a")?.focus({ preventScroll: true });
 }
 let openedByKey = false;
@@ -729,8 +734,12 @@ function openCover(e) {
   if (reduceMotion) { finishCover(); return; }
   cover.classList.add("opening");
   document.body.classList.add("opening-book");
-  // Half-way the board passes the spine: the real left page fades in under the inside-cover paper.
-  setTimeout(() => { cover.classList.add("landed"); }, 1250 / animSpeed);
+  // Once the cover lands over the left half, uncover the real left page underneath and fade the endpaper out.
+  setTimeout(() => {
+    document.body.classList.add("cover-landed");
+    void coverBoard.offsetWidth;
+    cover.classList.add("landed");
+  }, 1250 / animSpeed);
   setTimeout(finishCover, 1700 / animSpeed);
 }
 if (!location.hash.startsWith("#/photo/") && !coverSeen) {

@@ -14,7 +14,7 @@ Written to the output folder (other files there are left alone):
   stills/<id>.jpg   original.png, long side <= 1536 px
   scenes/<id>.js    window.ALBUM3D_SCENES[id] = {...}, 3D layers as base64, loaded when the photo is opened
   data.js           window.ALBUM3D = [...], the photos of this build, in order
-  index.html, album3d.css, album3d.js (src/album3d_assets/) and style.css (src/album_assets/)
+  index.html, album3d.css, album3d.js, fonts/ (src/album3d_assets/) and style.css (src/album_assets/)
 """
 from __future__ import annotations
 
@@ -220,6 +220,8 @@ def build_album3d(ids: list[str], samples: Path, photos: Path, output: Path, *, 
         record["aspect"] = round(w / h, 4)
     for path in (*(ASSETS / n for n in ("index.html", "album3d.css", "album3d.js")), BASE_STYLE):
         shutil.copyfile(path, output / path.name)
+    if (ASSETS / "fonts").is_dir():
+        shutil.copytree(ASSETS / "fonts", output / "fonts", dirs_exist_ok=True)
     (output / "data.js").write_text("window.ALBUM3D = " + json.dumps(cards, ensure_ascii=False, indent=1) + ";\n",
                                     encoding="utf-8")
     return len(cards)
