@@ -5,7 +5,7 @@
     uv run python -m src.album3d golden taroko-gorge --output outputs/album-3d-test
     uv run python -m src.album3d --cards          # rewrite data.js and the page only, keep the 3D scenes
 
-Same content rules as src/album.py (archive facts from source.json + album.json, default questions), plus
+Content rules (docs/spec.md 5.7): archive facts from source.json + album.json, default questions, plus
 a real-time view per photo: the browser renders the M2-M4 layers with WebGL 2. The person layer is
 restored.png + person_alpha.png, pixels unchanged; the browser only applies the plane homography (a
 textured quad at the M6 person depth).
@@ -14,7 +14,7 @@ Written to the output folder (other files there are left alone):
   stills/<id>.jpg   original.png, long side <= 1536 px
   scenes/<id>.js    window.ALBUM3D_SCENES[id] = {...}, 3D layers as base64, loaded when the photo is opened
   data.js           window.ALBUM3D = [...], the photos of this build, in order
-  index.html, album3d.css, album3d.js, fonts/ (src/album3d_assets/) and style.css (src/album_assets/)
+  index.html, album3d.css, album3d.js, fonts/ (src/album3d_assets/)
 """
 from __future__ import annotations
 
@@ -30,14 +30,31 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from src.album import DEFAULT_QUESTIONS, HOLDINGS
 from src.common.config import load_config
 from src.common.io import load_gray, load_npy, load_rgb
 from src.m6_camera import load_K, reference_depth
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path(__file__).with_name("album3d_assets")
-BASE_STYLE = Path(__file__).with_name("album_assets") / "style.css"
+
+# Used when album.json has no "questions" (docs/spec.md 5.7).
+DEFAULT_QUESTIONS = (
+    "如果走進這張照片，您覺得會聽到什麼聲音、聞到什麼味道？",
+    "以前在您住的地方，大家也是這樣去市場、搭車嗎？",
+    "看到這一幕，有沒有想到以前一件印象深刻的小事？想聊哪一段都可以。",
+)
+
+# Key the catalog records by source URL so a replacement sample cannot inherit the old holding.
+HOLDINGS = {
+    "https://commons.wikimedia.org/wiki/File:At_the_entrance_of_a_market_in_Taihoku_circa_1940.jpg": {
+        "name": "國家攝影文化中心（典藏輸出件）",
+        "url": "https://collections.culture.tw/ncop_collectionsweb/Collection?GID=MIM8MDMFMKMAMRMLME",
+    },
+    "https://commons.wikimedia.org/wiki/File:School_for_Aboriginal_Children_in_Nanō,_Formosa_under_Japanese_rule.jpg": {
+        "name": "國立臺灣歷史博物館（出版物典藏）",
+        "url": "https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2004.020.0109.0037",
+    },
+}
 
 # The 8 USR entry photos, in album order.
 DEFAULT_PHOTOS = ["golden", "kensei-bike", "kensei-veranda", "taihei-restaurant", "river-fishermen",
@@ -218,7 +235,7 @@ def build_album3d(ids: list[str], samples: Path, photos: Path, output: Path, *, 
                 encoding="utf-8")
             print(pid, flush=True)
         record["aspect"] = round(w / h, 4)
-    for path in (*(ASSETS / n for n in ("index.html", "album3d.css", "album3d.js")), BASE_STYLE):
+    for path in (ASSETS / n for n in ("index.html", "album3d.css", "album3d.js")):
         shutil.copyfile(path, output / path.name)
     if (ASSETS / "fonts").is_dir():
         shutil.copytree(ASSETS / "fonts", output / "fonts", dirs_exist_ok=True)

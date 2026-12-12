@@ -12,7 +12,6 @@ from PIL import Image
 import run as pipeline
 from eval.common import SHOWCASE
 from src import album3d
-from src.album import DEFAULT_QUESTIONS
 from src.common.io import load_npy, load_rgb, save_gray, save_npy
 from src.common.masks import dilate_person_mask
 from tests.conftest import VALID_SOURCE, write_sample
@@ -119,7 +118,7 @@ def test_build_subset_and_person_bbox_preserves_feather(roots, tmp_path):
 
     assert album3d.build_album3d(["b", "a"], *roots, out) == 2
     assert sorted(p.name for p in out.iterdir()) == ["album3d.css", "album3d.js", "check", "data.js", "fonts",
-                                                     "index.html", "scenes", "stills", "style.css"]
+                                                     "index.html", "scenes", "stills"]
     assert (out / "fonts" / "Iansui-Regular.woff2").is_file()
     assert (out / "fonts" / "NotoSerifTC-Regular.woff2").is_file()
     assert (out / "check" / "keep.txt").read_text(encoding="utf-8") == "x"
@@ -128,7 +127,7 @@ def test_build_subset_and_person_bbox_preserves_feather(roots, tmp_path):
     assert [c["id"] for c in cards] == ["b", "a"]
     for c in cards:
         assert (out / c["still"]).is_file() and (out / c["scene"]).is_file()
-        assert c["license"] == "CC0" and c["questions"] == list(DEFAULT_QUESTIONS) and c["holding"] is None
+        assert c["license"] == "CC0" and c["questions"] == list(album3d.DEFAULT_QUESTIONS) and c["holding"] is None
         assert c["aspect"] == 1.5 and c["range"] == album3d.DEFAULT_RANGE
     assert load_rgb(out / "stills" / "a.jpg")[50, 75, 0] > 150  # RGB, not BGR
 
@@ -215,8 +214,9 @@ def test_bundle_opens_from_file_url():
         assert not re.search(r"(src|href)\s*=\s*\"(https?:)?//", text), name
         assert not re.search(r"url\(\s*[\"']?(https?:)?//", text), name
     html = (album3d.ASSETS / "index.html").read_text(encoding="utf-8")
-    for name in ("style.css", "album3d.css", "data.js", "album3d.js"):
+    for name in ("album3d.css", "data.js", "album3d.js"):
         assert f'"{name}"' in html
+    assert '"style.css"' not in html  # self-contained since T-22
 
 
 def test_page_has_ai_view_and_worksheets_and_no_range_slider():
