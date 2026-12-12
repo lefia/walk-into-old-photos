@@ -23,3 +23,10 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 .pytest_cache/
+
+# secrets and local settings — never commit
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
