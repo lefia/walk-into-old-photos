@@ -52,6 +52,54 @@ function link(label, url) {
   return node;
 }
 
+// ------------------------------------------------------------------ language (T-23)
+// UI strings come from i18n.js (window.ALBUM_I18N); photo content from data.js: Traditional Chinese at the top
+// level of each record, English under "en". Order: ?lang=, then the saved choice, then Traditional Chinese.
+// The URL is never rewritten (history state calls can throw on file://), nor the hash (the router's).
+const I18N = window.ALBUM_I18N || {};
+const LANG_KEY = "album3d-lang";
+function normLang(value) {
+  const v = String(value || "").toLowerCase();
+  if (v === "zh" || v === "zh-hant" || v.startsWith("zh-hant-")) return "zh-Hant";
+  if (v === "en" || v.startsWith("en-")) return "en";
+  return null;
+}
+function initialLang() {
+  let asked = null, saved = null;
+  try { asked = new URLSearchParams(location.search).get("lang"); } catch (e) { /* no query */ }
+  try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* storage blocked on file:// */ }
+  const pick = normLang(asked) || normLang(saved);
+  return pick && I18N[pick] ? pick : "zh-Hant";
+}
+let lang = initialLang();
+const lookup = (dict, key) => key.split(".").reduce((o, k) => (o == null ? undefined : o[k]), dict);
+function t(key, vars = {}) {
+  let s = lookup(I18N[lang], key);
+  if (typeof s !== "string") s = lookup(I18N["zh-Hant"], key);
+  if (typeof s !== "string") return key;
+  return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+// Photo content in the active language. An English field that is missing falls back to the Chinese one,
+// marked zh so it is tagged lang="zh-Hant" (never shown as "Place not recorded" when a place exists).
+function content(p) {
+  const en = lang === "en" ? (p.en || {}) : null;
+  const pick = (enValue, zhValue) => (!en ? { value: zhValue || null, zh: false }
+    : enValue ? { value: enValue, zh: false } : { value: zhValue || null, zh: !!zhValue });
+  const enQs = en && Array.isArray(en.questions) && en.questions.length ? en.questions : null;
+  return {
+    place: pick(en && en.place, p.place),
+    caption: pick(en && en.caption, p.caption),
+    holding: pick(en && en.holding, p.holding),
+    questions: { value: enQs || p.questions, zh: !!en && !enQs },
+  };
+}
+function tagZh(node, zh) { if (zh) node.lang = "zh-Hant"; else node.removeAttribute("lang"); return node; }
+const placeText = c => c.place.value || t("photo.placeUnknown");
+function stillAlt(p, c) {
+  return c.place.value ? t("photo.stillAlt", { place: c.place.value, year: p.year })
+                       : t("photo.stillAltNoPlace", { year: p.year });
+}
+
 // ------------------------------------------------------------------ WebGL renderer
 function createRenderer(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
@@ -234,6 +282,7 @@ const narrow = () => window.matchMedia("(max-width: 43.75rem)").matches;
 // Recording hook: the walkthrough script slows CSS animations (CDP) and sets this to match.
 let animSpeed = 1;
 
+const langToggle = $("lang-toggle");
 let renderer = null, scene = null, current = -1, walking = false, range = 0.5, token = 0, flipping = false;
 const pointer = { x: 0, y: 0 }, view = { x: 0, y: 0 };
 let lastInput = -1e9;
@@ -298,6 +347,7 @@ function showNotes() {
   noteSlot.classList.toggle("on", message || (!walking && aiOn));
 }
 
+const gridCards = [];                        // { p, a, place }: relabelled in place when the language changes
 function buildGrid() {
   const grid = $("grid");
   const gridMounts = planGridMounts(ALBUM.length);
@@ -312,15 +362,25 @@ function buildGrid() {
     print.append(img);
     applyMount(print, gridMounts[i]);
     const label = element("span", { className: "label" });
-    const place = element("span", { className: "place" });      // 「町名・景物」 takes one line each
-    place.append(...(p.place || "地點未記載").split("・").map(text => element("span", { className: "place-part", text })));
+    const place = element("span", { className: "place" });
     label.append(place,
                  element("span", { className: "year", text: String(p.year) }));
-    a.setAttribute("aria-label", `${p.place || "地點未記載"}，${p.year}`);
     a.append(print, label);
     li.append(a);
     grid.append(li);
+    gridCards.push({ p, a, place });
   });
+  updateGridText();
+}
+// Card labels only: no new nodes, mounts or reveal animation.
+function updateGridText() {
+  for (const { p, a, place } of gridCards) {
+    const c = content(p), text = placeText(c);
+    // 「町名・景物」 / "Kensei-chō · Vegetable stall" takes one line each
+    place.replaceChildren(...text.split(/\s*[・·]\s*/).map(part =>
+      tagZh(element("span", { className: "place-part", text: part }), c.place.zh)));
+    a.setAttribute("aria-label", t("front.cardLabel", { place: text, year: p.year }));
+  }
 }
 
 // ------------------------------------------------------------------ page flip
@@ -407,29 +467,42 @@ function showPhoto(index) {
   const p = ALBUM[index];
   front.hidden = true; page.hidden = false;
   page.style.setProperty("--aspect", String(p.aspect || 1.5));
-  still.src = p.still; still.alt = `${p.place || ""} ${p.year} 的老照片`;
-  $("photo-place").replaceChildren(p.place || "地點未記載", element("span", { className: "year", text: String(p.year) }));
+  still.src = p.still;
   $("photo-title").textContent = p.title;
-  $("caption").hidden = !p.caption; $("caption").textContent = p.caption || "";
-  const credit = $("credit");
-  credit.replaceChildren(`${p.author} · ${p.license} · `);
-  if (p.holding) credit.append(link(p.holding.name, p.holding.url), " · ");
-  credit.append(link("照片來源", p.url));
-  const qs = $("questions"); qs.replaceChildren(...p.questions.map(q => element("li", { text: q })));
-  document.querySelectorAll(".counter").forEach(c => { c.textContent = `第 ${index + 1} / ${ALBUM.length} 張`; });
+  renderPhotoText(index);
   page.querySelector(".folio-left").textContent = String(2 * index + 3);
   page.querySelector(".folio-right").textContent = String(2 * index + 4);
   range = p.range;
   decorate(mount, PAGE_MOUNTS, index);
-  document.title = `${p.place || p.title}｜走進老照片`;
   for (const n of [ALBUM[index + 1], ALBUM[index - 1]]) if (n) { const im = new Image(); im.src = n.still; }
+}
+
+// Every language-dependent text of the photo spread; leaves the 3D view and the AI overlay as they are.
+function renderPhotoText(index) {
+  const p = ALBUM[index], c = content(p);
+  still.alt = stillAlt(p, c);
+  $("photo-place").replaceChildren(tagZh(element("span", { text: placeText(c) }), c.place.zh),
+                                   element("span", { className: "year", text: String(p.year) }));
+  const caption = $("caption");
+  caption.hidden = !c.caption.value; caption.textContent = c.caption.value || ""; tagZh(caption, c.caption.zh);
+  const credit = $("credit");
+  credit.replaceChildren(`${p.author} · ${p.license} · `);
+  const holding = c.holding.value;
+  if (holding) credit.append(tagZh(link(holding.name, holding.url), c.holding.zh), " · ");
+  credit.append(link(t("photo.source"), p.url));
+  const qs = $("questions");
+  qs.replaceChildren(...c.questions.value.map(q => tagZh(element("li", { text: q }), c.questions.zh)));
+  document.querySelectorAll(".counter").forEach(n => {
+    n.textContent = t("nav.counter", { current: index + 1, total: ALBUM.length });
+  });
+  document.title = t("meta.photoTitle", { place: c.place.value || p.title });
 }
 
 function showFront() {
   hideAI(); leave3D(false);
   current = -1;
   page.hidden = true; front.hidden = false;
-  document.title = "走進老照片｜回憶相簿";
+  document.title = t("meta.frontTitle");
 }
 
 async function enter3D() {
@@ -439,7 +512,7 @@ async function enter3D() {
   setStatus("");
   if (!renderer) {
     try { renderer = createRenderer(canvas); } catch (e) { renderer = null; }
-    if (!renderer) { setStatus("這個瀏覽器無法顯示立體視角，請改用最新版 Edge 或 Chrome。"); return; }
+    if (!renderer) { setStatus(t("status.noWebGL")); return; }
   }
   walkIn.disabled = true; loading.hidden = false;
   try {
@@ -448,7 +521,7 @@ async function enter3D() {
     if (my !== token) { renderer.dispose(sc); return; }
     renderer.dispose(scene); scene = sc;
   } catch (e) {
-    if (my === token) { setStatus("這張照片的立體資料無法載入，先看原照片。"); walkIn.disabled = false; loading.hidden = true; }
+    if (my === token) { setStatus(t("status.sceneError")); walkIn.disabled = false; loading.hidden = true; }
     return;
   }
   walking = true; loading.hidden = true;
@@ -552,12 +625,12 @@ async function showAI() {
     await still.decode().catch(() => {});
     layer = await buildAILayer(p);
   } catch (e) {
-    if (my === aiToken) { hideAI(); setStatus("這張照片的資料無法載入，暫時看不到 AI 處理範圍。"); }
+    if (my === aiToken) { hideAI(); setStatus(t("status.aiError")); }
     return;
   }
   if (my !== aiToken) return;
   loading.hidden = true;
-  if (!layer) { hideAI(); setStatus("此照片未偵測到人物，無 AI 背景補全區域。"); return; }
+  if (!layer) { hideAI(); setStatus(t("status.noPerson")); return; }
   // Same pixel grid as the still; M1 only cuts up to 7 px off the right and bottom, so (0, 0) lines up.
   overlay.width = still.naturalWidth || layer.width; overlay.height = still.naturalHeight || layer.height;
   overlay.getContext("2d").drawImage(layer, 0, 0);
@@ -574,32 +647,38 @@ const toggleAIView = (on = !aiOn) => (on ? showAI() : hideAI());
 
 // ------------------------------------------------------------------ A4 worksheets (shown only in print)
 function worksheet(p) {
+  const c = content(p);
   const sheet = element("section", { className: "sheet" });
-  const head = element("h1", { className: "sheet-place", text: p.place || "地點未記載" });
-  head.append(element("span", { className: "year", text: String(p.year) }));
+  const head = element("h1", { className: "sheet-place" });
+  head.append(tagZh(element("span", { text: placeText(c) }), c.place.zh),
+              element("span", { className: "year", text: String(p.year) }));
   const img = element("img", { className: "sheet-photo" });
-  img.src = p.still; img.alt = `${p.place || ""} ${p.year} 的老照片`.trim();
+  img.src = p.still; img.alt = stillAlt(p, c);
   const facts = element("div", { className: "sheet-facts" });
   const title = element("p", { className: "sheet-title", text: p.title }); title.lang = "en";
   facts.append(title);
-  if (p.caption) facts.append(element("p", { text: p.caption }));
-  facts.append(element("p", { text: [p.author, p.license, p.holding && `典藏：${p.holding.name}`].filter(Boolean).join(" · ") }),
-               element("p", { className: "sheet-url", text: `照片來源：${p.url}` }));
-  if (p.holding) facts.append(element("p", { className: "sheet-url", text: `典藏頁面：${p.holding.url}` }));
+  if (c.caption.value) facts.append(tagZh(element("p", { text: c.caption.value }), c.caption.zh));
+  const credit = element("p", { text: [p.author, p.license].join(" · ") });
+  const holding = c.holding.value;
+  if (holding) credit.append(" · ", tagZh(element("span", { text: t("sheet.holding", { name: holding.name }) }), c.holding.zh));
+  facts.append(credit, element("p", { className: "sheet-url", text: t("sheet.source", { url: p.url }) }));
+  if (holding) facts.append(element("p", { className: "sheet-url", text: t("sheet.holdingPage", { url: holding.url }) }));
   const qs = element("ol");
-  qs.append(...p.questions.map(q => element("li", { text: q })));
+  qs.append(...c.questions.value.map(q => tagZh(element("li", { text: q }), c.questions.zh)));
   const lines = element("div", { className: "sheet-lines" });
   for (let i = 0; i < 4; i++) lines.append(element("span"));
   const tip = element("aside", { className: "sheet-tip" });
-  tip.append(element("h2", { text: "陪伴 3 不" }), document.querySelector("#front .note ol").cloneNode(true));
-  sheet.append(head, img, facts, element("h2", { text: "一起聊聊" }), qs,
-               element("h2", { text: "這段時光由您來說" }), lines, tip);
+  // the front page's list is already in the active language (applyStaticText)
+  tip.append(element("h2", { text: t("guide.heading") }), document.querySelector("#front .note ol").cloneNode(true));
+  sheet.append(head, img, facts, element("h2", { text: t("talk.heading") }), qs,
+               element("h2", { text: t("talk.story") }), lines, tip);
   return sheet;
 }
-// From the contents: one sheet per photo. From a photo: that photo only.
+// From the contents: one sheet per photo. From a photo: that photo only. Rebuilt when the language changes.
 function fillPrintSheets() {
-  if (printSheets.dataset.for === String(current)) return;
-  printSheets.dataset.for = String(current);
+  const key = `${current}:${lang}`;
+  if (printSheets.dataset.for === key) return;
+  printSheets.dataset.for = key;
   printSheets.replaceChildren(...(current < 0 ? ALBUM : [ALBUM[current]]).map(worksheet));
 }
 async function printWorksheets() {
@@ -659,7 +738,33 @@ window.__album = {
   setRange(r) { range = r; }, get range() { return range; },
   get flipping() { return flipping; },
   set animSpeed(v) { animSpeed = v; },
+  get lang() { return lang; }, setLang,
 };
+
+// ------------------------------------------------------------------ language switch
+// Static texts of the page (data-i18n: text, data-i18n-aria: aria-label), the grid labels and the title.
+function applyLang() {
+  document.documentElement.lang = t("meta.htmlLang");
+  document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(n => { n.setAttribute("aria-label", t(n.dataset.i18nAria)); });
+  updateGridText();
+  if (current < 0) document.title = t("meta.frontTitle");
+}
+function setLang(next) {
+  const want = normLang(next);
+  if (!want || !I18N[want]) return lang;
+  finishFlip?.();                              // a turning page carries copies of the old text
+  lang = want;
+  try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* storage blocked on file:// */ }
+  applyLang();
+  if (!cover.hidden) placeCover();
+  setStatus("");
+  if (current >= 0) renderPhotoText(current);
+  fillPrintSheets();
+  return lang;
+}
+langToggle.hidden = !(I18N["zh-Hant"] && I18N.en);
+langToggle.addEventListener("click", () => setLang(lang === "en" ? "zh-Hant" : "en"));
 
 // ------------------------------------------------------------------ controls
 walkIn.addEventListener("click", enter3D);
@@ -711,8 +816,8 @@ try { coverSeen = !!sessionStorage.getItem("album3d-cover-opened"); } catch (e) 
 function placeCover() {
   // Closed: the cover lies exactly over the right page of the contents spread (plus the hardcover rim);
   // on narrow screens it fills the viewport.
-  if (narrow()) {
-    Object.assign(coverBoard.style, { left: "4vw", top: "4vh", width: "92vw", height: "92vh" });
+  if (narrow()) {                               // below the language switch
+    Object.assign(coverBoard.style, { left: "4vw", top: "calc(3.9rem + 2vh)", width: "92vw", height: "calc(94vh - 3.9rem)" });
     return;
   }
   const r = front.querySelector(".page.right").getBoundingClientRect();
@@ -751,13 +856,15 @@ if (!location.hash.startsWith("#/photo/") && !coverSeen) {
 } else {
   document.body.classList.add("reveal");
 }
-cover.addEventListener("click", openCover);
+cover.addEventListener("click", e => { if (!e.target.closest?.("#lang-toggle")) openCover(e); });
 cover.addEventListener("wheel", openCover, { passive: true });
 cover.addEventListener("touchmove", openCover, { passive: true });
 document.addEventListener("keydown", e => {
+  if (e.target.closest?.("#lang-toggle")) return;   // Enter / Space switch the language, not open the cover
   if (!cover.hidden && ["ArrowDown", "ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); openCover(e); }
 });
 
+applyLang();
 buildGrid();
 route();
 requestAnimationFrame(tick);

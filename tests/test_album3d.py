@@ -118,7 +118,7 @@ def test_build_subset_and_person_bbox_preserves_feather(roots, tmp_path):
 
     assert album3d.build_album3d(["b", "a"], *roots, out) == 2
     assert sorted(p.name for p in out.iterdir()) == ["album3d.css", "album3d.js", "check", "data.js", "fonts",
-                                                     "index.html", "scenes", "stills"]
+                                                     "i18n.js", "index.html", "scenes", "stills"]
     assert (out / "fonts" / "Iansui-Regular.woff2").is_file()
     assert (out / "fonts" / "NotoSerifTC-Regular.woff2").is_file()
     assert (out / "check" / "keep.txt").read_text(encoding="utf-8") == "x"
@@ -129,6 +129,8 @@ def test_build_subset_and_person_bbox_preserves_feather(roots, tmp_path):
         assert (out / c["still"]).is_file() and (out / c["scene"]).is_file()
         assert c["license"] == "CC0" and c["questions"] == list(album3d.DEFAULT_QUESTIONS) and c["holding"] is None
         assert c["aspect"] == 1.5 and c["range"] == album3d.DEFAULT_RANGE
+        assert c["en"] == {"place": None, "caption": None, "questions": list(album3d.DEFAULT_QUESTIONS_EN),
+                           "holding": None}
     assert load_rgb(out / "stills" / "a.jpg")[50, 75, 0] > 150  # RGB, not BGR
 
     s = read_scene(out, "a")
@@ -187,6 +189,118 @@ def test_showcase_cards_have_distinct_places():
     assert len(set(places)) == len(album3d.DEFAULT_PHOTOS)
 
 
+def read_i18n():
+    text = (album3d.ASSETS / "i18n.js").read_text(encoding="utf-8").strip()
+    assert text.startswith("window.ALBUM_I18N = ") and text.endswith(";")
+    return json.loads(text.removeprefix("window.ALBUM_I18N = ").removesuffix(";"))
+
+
+def test_i18n_js_locales_have_matching_keys_and_placeholders():
+    locales = read_i18n()
+    assert set(locales) == {"zh-Hant", "en"}
+
+    def leaves(node, path=()):
+        if isinstance(node, dict):
+            assert node, path
+            for k, v in node.items():
+                yield from leaves(v, (*path, k))
+        elif isinstance(node, list):
+            yield (*path, "#len"), len(node)
+            for i, v in enumerate(node):
+                yield from leaves(v, (*path, str(i)))
+        else:
+            assert isinstance(node, str) and node.strip(), path
+            yield path, node
+
+    zh, en = dict(leaves(locales["zh-Hant"])), dict(leaves(locales["en"]))
+    assert zh.keys() == en.keys()
+    for key, value in zh.items():
+        if key[-1] == "#len":
+            assert value == en[key], key
+        else:
+            assert set(re.findall(r"\{(\w+)\}", value)) == set(re.findall(r"\{(\w+)\}", en[key])), key
+    # every key the page and the script ask for exists
+    html, js = ((album3d.ASSETS / n).read_text(encoding="utf-8") for n in ("index.html", "album3d.js"))
+    used = set(re.findall(r'data-i18n(?:-aria)?="([\w.]+)"', html)) | set(re.findall(r'\bt\("([\w.]+)"', js))
+    assert used
+    for key in used:
+        assert tuple(key.split(".")) in zh, key
+    # the Chinese defaults in the HTML are the zh-Hant strings (no-JS and first paint show the same text)
+    for key, text in re.findall(r'data-i18n="([\w.]+)"[^>]*>([^<]*)<', html):
+        assert zh[tuple(key.split("."))] == text, key
+
+
+def test_lang_toggle_text_is_in_the_bundled_fonts():
+    from fontTools.ttLib import TTFont
+    html = (album3d.ASSETS / "index.html").read_text(encoding="utf-8")
+    button = re.search(r'<button[^>]*id="lang-toggle"[^>]*>(.*?)</button>', html, re.S).group(1)
+    visible = re.sub(r"<[^>]+>", "", button)
+    assert visible == "中文 / EN"
+    for font in sorted((album3d.ASSETS / "fonts").glob("*.woff2")):
+        cmap = TTFont(font).getBestCmap()
+        missing = [c for c in visible if ord(c) not in cmap]
+        assert not missing, (font.name, missing)
+
+
+def test_album_en_json_loading_validation_and_fallback(roots):
+    samples = roots[0]
+    plain = write_sample(samples, "plain")
+    c = album3d.card(plain)
+    assert c["place"] is None and c["en"]["place"] is None and c["en"]["caption"] is None
+    assert c["en"]["questions"] == list(album3d.DEFAULT_QUESTIONS_EN) and c["en"]["holding"] is None
+
+    full = write_sample(samples, "full")
+    (full / "album.json").write_text(json.dumps({"place": "永樂町", "caption": "市場入口。"}), encoding="utf-8")
+    (full / "album.en.json").write_text(json.dumps(
+        {"place": "Eiraku-chō", "caption": "A market entrance.", "questions": ["One?", "Two?"]}), encoding="utf-8")
+    c = album3d.card(full)
+    assert (c["place"], c["caption"], c["questions"]) == ("永樂町", "市場入口。", list(album3d.DEFAULT_QUESTIONS))
+    assert c["en"] == {"place": "Eiraku-chō", "caption": "A market entrance.", "questions": ["One?", "Two?"],
+                       "holding": None}
+
+    # English questions only: place and caption stay None so the viewer falls back to the Chinese text
+    (full / "album.en.json").write_text(json.dumps({"questions": ["One?", "Two?", "Three?"]}), encoding="utf-8")
+    c = album3d.card(full)
+    assert c["en"]["place"] is None and c["en"]["caption"] is None and len(c["en"]["questions"]) == 3
+
+    for name in ("album.json", "album.en.json"):
+        for bad in ({"questions": ["one"]}, {"questions": "one two"}, {"questions": ["a", " "]},
+                    {"questions": ["a", "b", "c", "d"]}, {"place": ["臺北"]}, {"place": 3}, {"place": True},
+                    {"place": " "}, {"caption": 1940}, {"caption": ""}):
+            sample = samples / "bad"
+            if sample.exists():
+                shutil.rmtree(sample)
+            write_sample(samples, "bad")
+            (sample / name).write_text(json.dumps(bad), encoding="utf-8")
+            with pytest.raises(ValueError, match=r"questions|place|caption"):
+                album3d.card(sample)
+    (samples / "bad" / "album.en.json").write_text(json.dumps({"place": None, "caption": None}), encoding="utf-8")
+    assert album3d.card(samples / "bad")["en"]["place"] is None
+
+    assert set(album3d.HOLDINGS_EN) == set(album3d.HOLDINGS)
+    held = write_sample(samples, "held", source={**VALID_SOURCE, "url": next(iter(album3d.HOLDINGS))})
+    c = album3d.card(held)
+    url = next(iter(album3d.HOLDINGS))
+    assert c["holding"] == album3d.HOLDINGS[url]
+    assert c["en"]["holding"] == {"name": album3d.HOLDINGS_EN[url], "url": album3d.HOLDINGS[url]["url"]}
+    assert all(name.isascii() for name in album3d.HOLDINGS_EN.values())
+
+
+def test_showcase_cards_have_complete_distinct_english_metadata():
+    sample_dirs = [p for p in sorted((album3d.ROOT / "samples").iterdir()) if (p / "source.json").is_file()]
+    assert len(sample_dirs) >= 11
+    for sample in sample_dirs:
+        assert (sample / "album.en.json").is_file(), sample.name
+        c = album3d.card(sample)
+        assert len(c["en"]["questions"]) == len(c["questions"]), sample.name
+        assert c["en"]["questions"] != list(album3d.DEFAULT_QUESTIONS_EN), sample.name
+        assert c["en"]["place"] and not re.search(r"[\u4e00-\u9fff]", c["en"]["place"]), sample.name
+        assert all(not re.search(r"[\u4e00-\u9fff]", q) for q in c["en"]["questions"]), sample.name
+        assert "・" not in c["en"]["place"], sample.name  # English uses " · "
+    places = [album3d.card(album3d.ROOT / "samples" / pid)["en"]["place"] for pid in album3d.DEFAULT_PHOTOS]
+    assert len(set(places)) == len(album3d.DEFAULT_PHOTOS)
+
+
 def test_processed_samples_order_and_filter(roots):
     for pid in ("zzz", "kensei-bike", "golden", "_scratch"):
         add_photo(roots, pid)
@@ -208,15 +322,19 @@ def test_every_photo_has_one_kind_of_mount():
 
 def test_bundle_opens_from_file_url():
     """No server: no fetch/XHR, no external script, style, font or image."""
-    for name in ("index.html", "album3d.css", "album3d.js"):
+    for name in ("index.html", "album3d.css", "album3d.js", "i18n.js"):
         text = (album3d.ASSETS / name).read_text(encoding="utf-8")
         assert not re.search(r"\bfetch\s*\(|XMLHttpRequest|@import|import\s*\(|type=\"module\"", text), name
         assert not re.search(r"(src|href)\s*=\s*\"(https?:)?//", text), name
         assert not re.search(r"url\(\s*[\"']?(https?:)?//", text), name
     html = (album3d.ASSETS / "index.html").read_text(encoding="utf-8")
-    for name in ("album3d.css", "data.js", "album3d.js"):
+    for name in ("album3d.css", "data.js", "album3d.js", "i18n.js"):
         assert f'"{name}"' in html
     assert '"style.css"' not in html  # self-contained since T-22
+    # UI strings load before the script that uses them
+    assert html.index('<script src="i18n.js"') < html.index('<script src="album3d.js"')
+    js = (album3d.ASSETS / "album3d.js").read_text(encoding="utf-8")
+    assert not re.search(r"history\.(replace|push)State\s*\(", js)  # may throw on file://
 
 
 def test_page_has_ai_view_and_worksheets_and_no_range_slider():
@@ -229,7 +347,7 @@ def test_page_has_ai_view_and_worksheets_and_no_range_slider():
     for text in (html, css, js):
         assert not re.search(r"range-(control|toggle|panel|value)|type=\"range\"", text)
     for hook in ("fps", "ready", "paused", "open", "enter3D", "leave3D", "render", "setRange", "range", "flipping",
-                 "animSpeed", "toggleAIView", "aiView"):
+                 "animSpeed", "toggleAIView", "aiView", "lang", "setLang"):
         assert re.search(rf"\b{hook}\b", js.split("window.__album = {", 1)[1].split("};", 1)[0]), hook
     # the album page holds no controls: they lie on the desk, after the book
     left_page = html.split('<article id="photo"', 1)[1].split('class="page left"', 1)[1].split('class="page right"', 1)[0]
@@ -241,6 +359,14 @@ def test_page_has_ai_view_and_worksheets_and_no_range_slider():
     for node in re.findall(r'\$\("([\w-]+)"\)', js):
         assert f'id="{node}"' in html, node
     assert not re.search(r"(#still|#view|\.stage (img|canvas))[^{}]*\{[^}]*\bfilter\s*:", css)
+    # one language switch for the whole album, outside the cover and the book
+    assert html.count('id="lang-toggle"') == 1
+    toggle_at = html.index('id="lang-toggle"')
+    cover = html.index('<div class="cover" id="cover"')
+    assert not cover < toggle_at < html.index("<!-- A4 worksheets")
+    for book in re.finditer(r'<div class="book">', html):
+        assert not book.start() < toggle_at < html.index("</div>\n      </div>", book.start()) + 20
+    assert ":lang(en)" not in css and 'html[lang="en"]' in css
 
 
 def test_js_dilation_matches_dilate_person_mask(tmp_path):

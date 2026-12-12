@@ -5,7 +5,8 @@
     uv run python -m src.album3d golden taroko-gorge --output outputs/album-3d-test
     uv run python -m src.album3d --cards          # rewrite data.js and the page only, keep the 3D scenes
 
-Content rules (docs/spec.md 5.7): archive facts from source.json + album.json, default questions, plus
+Content rules (docs/spec.md 5.7): archive facts from source.json + album.json (English: album.en.json),
+default questions, plus
 a real-time view per photo: the browser renders the M2-M4 layers with WebGL 2. The person layer is
 restored.png + person_alpha.png, pixels unchanged; the browser only applies the plane homography (a
 textured quad at the M6 person depth).
@@ -13,8 +14,9 @@ textured quad at the M6 person depth).
 Written to the output folder (other files there are left alone):
   stills/<id>.jpg   original.png, long side <= 1536 px
   scenes/<id>.js    window.ALBUM3D_SCENES[id] = {...}, 3D layers as base64, loaded when the photo is opened
-  data.js           window.ALBUM3D = [...], the photos of this build, in order
-  index.html, album3d.css, album3d.js, fonts/ (src/album3d_assets/)
+  data.js           window.ALBUM3D = [...], the photos of this build, in order; each record carries the
+                    Traditional Chinese content at top level and the English content under "en"
+  index.html, album3d.css, album3d.js, i18n.js (UI strings, zh-Hant + en), fonts/ (src/album3d_assets/)
 """
 from __future__ import annotations
 
@@ -43,6 +45,12 @@ DEFAULT_QUESTIONS = (
     "以前在您住的地方，大家也是這樣去市場、搭車嗎？",
     "看到這一幕，有沒有想到以前一件印象深刻的小事？想聊哪一段都可以。",
 )
+# Used when album.en.json has no "questions": the same three levels in English (T-23).
+DEFAULT_QUESTIONS_EN = (
+    "If you walked into this photo, what sounds do you think you would hear, and what might you smell?",
+    "Where you lived back then, did people also go to the market or travel like this?",
+    "Does this scene bring back a small moment that stayed with you? We can talk about any part you like.",
+)
 
 # Key the catalog records by source URL so a replacement sample cannot inherit the old holding.
 HOLDINGS = {
@@ -54,6 +62,13 @@ HOLDINGS = {
         "name": "國立臺灣歷史博物館（出版物典藏）",
         "url": "https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2004.020.0109.0037",
     },
+}
+# English names of the same holdings, keyed the same way; the catalog page URL stays the one in HOLDINGS.
+HOLDINGS_EN = {
+    "https://commons.wikimedia.org/wiki/File:At_the_entrance_of_a_market_in_Taihoku_circa_1940.jpg":
+        "National Center of Photography and Images (archival print)",
+    "https://commons.wikimedia.org/wiki/File:School_for_Aboriginal_Children_in_Nanō,_Formosa_under_Japanese_rule.jpg":
+        "National Museum of Taiwan History (published collection)",
 }
 
 # The 8 USR entry photos, in album order.
@@ -102,20 +117,41 @@ def read_source(sample: Path) -> dict:
     return source
 
 
-def card(sample: Path) -> dict:
-    """data.js record of one photo, without "aspect" (known once the still exists)."""
-    source = read_source(sample)
-    album_path = sample / "album.json"
-    album = _read_object(album_path) if album_path.is_file() else {}
-    questions = album.get("questions", DEFAULT_QUESTIONS)
+def read_album(path: Path, default_questions: tuple[str, ...]) -> tuple[dict, list[str]]:
+    """(album.json or album.en.json object, its questions); {} and the defaults when the file is absent.
+
+    ValueError unless "place" / "caption" are absent, null or non-empty text, and "questions" (if given)
+    holds two or three non-empty strings."""
+    album = _read_object(path) if path.is_file() else {}
+    for key in ("place", "caption"):
+        value = album.get(key)
+        if value is not None and not (isinstance(value, str) and value.strip()):
+            raise ValueError(f"{path}: {key} must be non-empty text or null")
+    questions = album.get("questions", default_questions)
     if (not isinstance(questions, (list, tuple)) or len(questions) not in (2, 3)
             or not all(isinstance(q, str) and q.strip() for q in questions)):
-        raise ValueError(f"{album_path}: questions must contain two or three non-empty strings")
+        raise ValueError(f"{path}: questions must contain two or three non-empty strings")
+    return album, list(questions)
+
+
+def card(sample: Path) -> dict:
+    """data.js record of one photo, without "aspect" (known once the still exists).
+
+    Top-level text is Traditional Chinese; "en" holds the English content. The viewer falls back field by
+    field to the Chinese place / caption when "en" lacks one (docs/decisions.md, T-23)."""
+    source = read_source(sample)
+    album, questions = read_album(sample / "album.json", DEFAULT_QUESTIONS)
+    album_en, questions_en = read_album(sample / "album.en.json", DEFAULT_QUESTIONS_EN)
+    holding = HOLDINGS.get(source["url"])
     name = quote(sample.name, safe="")
     return {"id": sample.name, "title": source["title"], "year": source["year"], "author": source["author"],
             "license": source["license"], "url": source["url"], "place": album.get("place"),
-            "caption": album.get("caption"), "questions": list(questions),
-            "holding": HOLDINGS.get(source["url"]), "still": f"stills/{name}.jpg",
+            "caption": album.get("caption"), "questions": questions,
+            "holding": holding,
+            "en": {"place": album_en.get("place"), "caption": album_en.get("caption"), "questions": questions_en,
+                   "holding": ({"name": HOLDINGS_EN[source["url"]], "url": holding["url"]}
+                               if holding and source["url"] in HOLDINGS_EN else None)},
+            "still": f"stills/{name}.jpg",
             "scene": f"scenes/{name}.js", "range": RANGE_OVERRIDE.get(sample.name, DEFAULT_RANGE),
             # for the AI transparency view: the browser repeats M4's dilation of the person mask
             "dilate_px": int(load_config(sample / "config.yaml")["m4"]["dilate_px"])}
@@ -235,7 +271,7 @@ def build_album3d(ids: list[str], samples: Path, photos: Path, output: Path, *, 
                 encoding="utf-8")
             print(pid, flush=True)
         record["aspect"] = round(w / h, 4)
-    for path in (ASSETS / n for n in ("index.html", "album3d.css", "album3d.js")):
+    for path in (ASSETS / n for n in ("index.html", "album3d.css", "album3d.js", "i18n.js")):
         shutil.copyfile(path, output / path.name)
     if (ASSETS / "fonts").is_dir():
         shutil.copytree(ASSETS / "fonts", output / "fonts", dirs_exist_ok=True)
