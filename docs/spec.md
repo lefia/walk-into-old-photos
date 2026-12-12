@@ -26,7 +26,7 @@ Deliverables:
 | --- | --- | --- |
 | P0 (MVP) | 2.5D mode end-to-end (M1→M2→M3→M4→M6) on the golden photo | 2026-11-29 |
 | P0 | Same pipeline on 10–15 public photos (floor 6) | 2026-12-02 night |
-| P0 | Reminiscence album page (5.7) for every processed photo | 2026-12-03 |
+| P0 | Reminiscence album page (5.7) for every processed photo (2D page `T-15`; replaced by the 3D album, `T-22`) | 2026-12-03 |
 | P0 | Code freeze; Chinese write-up + AI-use statement | 2026-12-03 |
 | P1 | Dynamic mode on 2–3 photos: M5 `procedural` (SVD scoped to Exp 1(a) in `eval/` only, see `docs/decisions.md` 2026-12-10) | 2026-12-02 (Done) |
 | P1 | Interactive WebGL 2 3D album (`src/album3d.py`, real-time counterpart to M6) | 2026-12-12 |
@@ -166,17 +166,18 @@ background; several people at different depths share one plane.
 Purpose: the elder-facing use of the project. Carers and family open the album with an elder, watch
 each photo "come alive", and use the prompt questions to start a conversation (reminiscence therapy).
 
-- `src/album.py`, run with `uv run python -m src.album` after `run.py --all`. Reads `samples/<id>/`
-  (`source.json`, optional `album.json`) and `photos/<id>/` (`restored.png`, `out_25d.mp4`,
-  `out_dynamic.mp4` if present). Writes `outputs/album/` (gitignored): `index.html` plus copied media.
-  Writes nothing into `samples/` or `photos/`.
-- One card per photo, split into two zones:
+- `src/album3d.py` (`T-19`, the only album since `T-22`), run with `uv run python -m src.album3d`
+  after M1–M4 have run (default: the 8 USR photos; `--all` for every processed sample). Reads
+  `samples/<id>/` (`original.png`, `source.json`, optional `album.json`, `config.yaml`) and
+  `photos/<id>/` (`restored.png`, `depth.npy`, `K.json`, `person_alpha.png`, `bg_rgb.png`,
+  `bg_depth.npy`). Writes `outputs/album-3d/` (gitignored). Writes nothing into `samples/` or `photos/`.
+- One two-page spread per photo, split into two zones:
   - **Archive** (facts only): original still, title, year range, place, holding institution, credit
     line (author · license · url). No adjectives, no assumed feelings.
-  - **Your story** (left blank): heading 「這段時光由您來說」. Web: no text at all. Print: ruled lines
-    for a carer to write down what the elder says.
-- **Still first.** Each card shows the still photo; the video plays only when tapped (the viewer
-  decides whether the photo moves). Large text (body ≥ 20 px), high contrast.
+  - **Your story** (left blank): heading 「這段時光由您來說」. Web and print: ruled lines only, for a
+    carer to write down what the elder says.
+- **Still first.** Each page shows the still photo; the 3D view starts only when 「走進照片」 is
+  tapped (the viewer decides whether the photo moves). Large text, high contrast.
 - **No invented stories.** Captions come only from `source.json` / `album.json`. No first-person
   text, no invented names, events, or feelings.
 - **Prompt questions, three levels** (2–3 per photo, open, no right answer; never quiz-style such as
@@ -184,24 +185,26 @@ each photo "come alive", and use the prompt questions to start a conversation (r
   1. Senses / space: 「如果走進這張照片，您覺得會聽到什麼聲音、聞到什麼味道？」
   2. Era / daily life: 「以前在您住的地方，大家也是這樣去市場、搭車嗎？」
   3. Personal, elder chooses: 「看到這一幕，有沒有想到以前一件印象深刻的小事？想聊哪一段都可以。」
-  Default set when `album.json` has none: the three examples above.
-- **Carer tip sheet 「陪伴 3 不」** on the album front page and at the bottom of every print page:
+  Default set when `album.json` has none: the three examples above (`DEFAULT_QUESTIONS` in
+  `src/album3d.py`).
+- **Carer tip sheet 「陪伴 3 不」** on the album front page and on every print sheet:
   不糾正細節對錯；不強迫回答（沒興趣就換下一張）；不預設正面情緒（勾起思念或悲傷時先暫停）.
-- Dynamic videos keep the burned-in AI label; their card also says 「背景部分為 AI 生成，人物未經生成」.
+- AI disclosure: the 「AI 處理範圍」 toggle and legend show which pixels are original (person) and
+  which background LaMa filled (see `T-20` below). The album plays no videos; dynamic videos keep
+  their burned-in AI label in `outputs/videos/`.
 - **Must open by double-clicking `index.html` (file://).** Plain HTML/CSS/JS, no server, no upload, no
-  external scripts or fonts. Never use `fetch()` or XHR: browsers block it on file://. `src/album.py`
-  writes all card data into `outputs/album/data.js` (`window.ALBUM = [...]`), loaded with
-  `<script src="data.js">`. Videos are the H.264 yuv420p MP4s from M6, referenced by relative path.
-- `@media print`: one photo per A4 page (still + archive zone + questions + ruled lines + tip sheet).
+  external scripts or fonts (fonts are bundled). Never use `fetch()` or XHR: browsers block it on
+  file://. Card data goes into `outputs/album-3d/data.js` (`window.ALBUM3D = [...]`) and each 3D
+  scene into `scenes/<id>.js`, loaded with `<script>` tags.
+- `@media print`: one photo per A4 sheet (still + archive facts + source URL + questions + ruled
+  lines + tip sheet).
 - Claims in the album and the write-up: say "faces never enter a generative model". Do **not** claim
   "fully offline / never touches the cloud" unless the whole pipeline has been run on a local CPU and
-  that run is recorded in T-15 notes. If every run of the entry's photos happened on the lab server,
+  that run is recorded in task notes. If every run of the entry's photos happened on the lab server,
   "no third-party cloud service" is true and may be said; a Colab run breaks it.
-- Interactive 3D album (`src/album3d.py`, `T-19`): sibling generator to `src/album.py` that builds
-  `outputs/album-3d/` (`file://`-compatible via `data.js` and lazy-loaded `scenes/<id>.js`). Uses the
-  same content/ethics rules and M1–M4 outputs, rendering a smoothed inverse-depth continuous background
-  mesh and planar person quad in real time with hand-written WebGL 2 GLSL (OpenCV `K[R|t]` projection
-  with interactive two-axis orbit, distinct from M6's offline depth-break-dropping z-buffer).
+- Rendering: smoothed inverse-depth continuous background mesh and planar person quad in real time
+  with hand-written WebGL 2 GLSL (OpenCV `K[R|t]` projection with interactive two-axis orbit, distinct
+  from M6's offline depth-break-dropping z-buffer).
 - Before the 12/19 final (P1, `T-20`):
   - "AI transparency view" toggle on each photo page that overlays `person_alpha` (original person
     pixels, untouched by generative models) and the M4 elliptical-dilated mask (`m4.dilate_px`,
@@ -209,7 +212,7 @@ each photo "come alive", and use the prompt questions to start a conversation (r
     `scenes/<id>.js` person alpha so formal server-built scenes do not need rebuilding.
   - Distinct Traditional Chinese front-page card labels (factual scene descriptors in `album.json`
     `place`), clean `@media print` A4 worksheets (still + archive facts + source URL + questions +
-    ruled lines + 「陪伴 3 不」, decoupled from `style.css` print rules), curated camera range without
+    ruled lines + 「陪伴 3 不」), curated camera range without
     a user-facing range slider, centered floating desk dock with zero-shift mode switching (LaMa
     disclosure carried by the 「AI 處理範圍」 toggle and legend rather than a redundant 3D text
     block), viewport-fitted fixed-height two-page desktop book (preventing overflow and page-turn

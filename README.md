@@ -42,12 +42,9 @@ flowchart LR
     MM -. only when M5 runs .-> M5
 
     M6 -->|out_25d.mp4 / out_dynamic.mp4| ALL[run.py --all<br/>outputs/videos/]
-    ALL --> ALB[src/album.py<br/>outputs/album/index.html + data.js]
     M4 -. bg_rgb, bg_depth .-> ALB3D[src/album3d.py<br/>outputs/album-3d/index.html<br/>real-time WebGL 2]
     M3 -. person_alpha .-> ALB3D
     M1 -. restored.png .-> ALB3D
-    S --> ALB
-    AJ --> ALB
     S --> ALB3D
     AJ --> ALB3D
     ALL --> EVAL[eval/<br/>Exp 1 faces + SVD baseline, Exp 2 NYU aging]
@@ -57,7 +54,7 @@ flowchart LR
   in `src/album3d.py`) warps the person layer (`restored.png` inside `person_alpha`) with a plane
   homography `H = K_out (R + t nᵀ / d) K⁻¹`; only the background goes through LaMa (and `eval/`
   separately runs SVD on whole public photos as the Exp 1(a) comparison baseline).
-- GPU (lab server): M2, M3, M4, and `eval/` (Exp 1(a) SVD baseline, Exp 1/2 evaluation). CPU: M1, M5 procedural, M6, album/album3d.
+- GPU (lab server): M2, M3, M4, and `eval/` (Exp 1(a) SVD baseline, Exp 1/2 evaluation). CPU: M1, M5 procedural, M6, album3d.
 - File names, dtypes and units for every arrow: [`docs/interfaces.md`](docs/interfaces.md).
 
 ## Working on a task (Backlog.md)
@@ -81,7 +78,7 @@ Pick a task whose dependencies are Done, read the spec section it links, work on
 
 ## Quick start
 
-Needs [uv](https://docs.astral.sh/uv/). M1–M6 (`m5.method: procedural`), `src/album.py` and `src/album3d.py` are implemented; 11 public samples are in `samples/`. SVD is used
+Needs [uv](https://docs.astral.sh/uv/). M1–M6 (`m5.method: procedural`) and the 3D album `src/album3d.py` are implemented; 11 public samples are in `samples/`. SVD is used
 only in `eval/` for the Exp 1(a) baseline (`T-17`).
 
 Model weights are not in git. Download Depth Pro (1.9 GB) once by hand, or set `m2.model: depth_anything_v2`
