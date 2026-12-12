@@ -1,6 +1,101 @@
-/* 3D album as a book on a desk, on top of the reminiscence album's style.css.
+/* 3D album as a book on a desk. Self-contained: the base rules below were the parts of the old 2D
+   album's style.css this page used (T-22), kept first so the cascade order is unchanged.
    Pure CSS, offline (textures are inline SVG data URIs; bundled OFL-1.1 subset WOFF2 fonts in fonts/).
    Photos and the 3D canvas only get frames and mounts around them: no CSS filter ever touches their pixels. */
+
+/* ---------------------------------------------------------------- base */
+:root {
+  color-scheme: light;
+  font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", system-ui, sans-serif;
+  font-size: 100%;
+  color: #182c27;
+  background: #f4f5ee;
+  --ink: #182c27;
+  --deep: #183a33;
+  --accent: #245a4b;
+  --line: #cbd4c6;
+  --soft: #e8eee1;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.65;
+}
+
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.25; }
+h2, h3 { font-size: 1.5rem; }
+a { color: var(--accent); text-underline-offset: .18em; }
+
+button {
+  min-height: 3rem;
+  max-width: 100%;
+  padding: .35em .85em;
+  border: 2px solid transparent;
+  border-radius: .35rem;
+  color: white;
+  background: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover { background: var(--deep); }
+button[aria-pressed="true"] { background: var(--deep); border-color: #a58750; }
+button:focus-visible, a:focus-visible { outline: 3px solid #95600d; outline-offset: 4px; }
+
+.prompts ul { margin: 0; padding-inline-start: 1.4em; }
+
+.media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-top: .7rem;
+}
+
+.media-status:empty { display: none; }
+.media-status { margin-top: .4rem; }
+.credit { margin-top: .6em; }
+.credit { color: #40544b; overflow-wrap: anywhere; }
+
+.prompts {
+  margin-top: 1.3rem;
+  padding: 1rem 1.25rem;
+  background: var(--soft);
+  border-radius: .35rem;
+}
+
+.prompts h3 { margin-block-end: .4rem; }
+.prompts li + li { margin-top: .18em; }
+.story { padding-top: 1.15rem; }
+.story h3 { color: var(--deep); }
+
+@page {
+  size: A4 portrait;
+  margin: 11mm;
+}
+
+@media print {
+  :root { background: white; color: black; }
+  body { font-size: 12pt; line-height: 1.35; }
+  h2, h3 { font-size: 15pt; }
+  a { color: black; }
+  .media-actions, .media-status { display: none !important; }
+  .media, .prompts, .story { break-inside: avoid; }
+  .credit { margin: 1mm 0 0; }
+  .credit { color: black; font-size: 10pt; }
+  .credit a[href]::after { content: " (" attr(href) ")"; font-size: 8.5pt; }
+  .prompts { margin-top: 4mm; padding: 2.5mm 3mm; border: 1px solid #888; background: white; }
+  .prompts h3 { margin-bottom: 1mm; }
+  .story { padding-top: 4mm; }
+  .story h3 { color: black; }
+}
+
+/* ---------------------------------------------------------------- album */
 @font-face {
   font-family: "AlbumNotoSerif";
   src: url("fonts/NotoSerifTC-Regular.woff2") format("woff2");

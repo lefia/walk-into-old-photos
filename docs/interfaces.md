@@ -13,7 +13,7 @@ file, `configs/default.yaml`, `tests/`, and `docs/decisions.md` in the same chan
 | `source.json` | yes | Where the photo came from and its license (schema below). |
 | `motion_mask.png` | dynamic mode only | uint8, 0 or 255, any size (M5 resizes, nearest). 255 = may move. |
 | `config.yaml` | no | Per-photo overrides, deep-merged over `configs/default.yaml`. |
-| `album.json` | no | Album facts and prompt questions (schema below). Read only by `src/album.py`. |
+| `album.json` | no | Album facts and prompt questions (schema below). Read only by `src/album3d.py`. |
 
 `python run.py --photo <id>` copies these into `photos/<id>/` (gitignored) and runs there.
 No module writes into `samples/`.
@@ -79,7 +79,7 @@ Shared mask: `dilate_person_mask(person_alpha, radius_px)` in `src/common/masks.
 | `meta.json` | all | JSON | — | `{"runs": [{"module": str, "model": str, "version": str, "seed": int \| null, "seconds": float, "timestamp": ISO-8601 str}]}`. Append only via `append_meta()`. |
 
 Outputs collected for sharing go to `outputs/` (gitignored), e.g. `outputs/videos/<id>_25d.mp4`,
-`outputs/album/index.html`.
+`outputs/album-3d/index.html`.
 
 ## Function signatures
 

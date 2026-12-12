@@ -61,7 +61,7 @@ flowchart LR
 
 `run.py` chains M1 to M6. Each module is one file in `src/` with `run(photo_dir, cfg)`, and modules
 talk only through fixed files in `photos/<id>/` (names, dtypes and units in
-[`docs/interfaces.md`](docs/interfaces.md)). GPU: M2, M3, M4 and `eval/`. CPU: M1, M5, M6 and the albums.
+[`docs/interfaces.md`](docs/interfaces.md)). GPU: M2, M3, M4 and `eval/`. CPU: M1, M5, M6 and the 3D album.
 
 ## Models and algorithms
 
@@ -123,7 +123,6 @@ uv run python run.py --photo river-fishermen --mode dynamic
 uv run python run.py --photo golden --only m4         # re-run one module
 uv run python run.py --all --mode 25d                 # all 11 samples -> outputs/videos/
 uv run python -m src.album3d                          # 3D album -> outputs/album-3d/index.html
-uv run python -m src.album                            # simple printable album -> outputs/album/
 uv run pytest -q                                      # tests
 ```
 
@@ -204,7 +203,7 @@ same result interactively.
 run.py                 CLI: chains M1..M6
 configs/default.yaml   shared config (schema in docs/interfaces.md)
 src/m1_prepare.py … src/m6_camera.py   one file per module
-src/album.py, src/album3d.py           printable album and interactive 3D album
+src/album3d.py         interactive 3D album (also prints A4 worksheets)
 src/common/            image/array I/O, mask helpers, config loading
 eval/                  Exp 1 (SVD baseline, face metrics), Exp 2 (depth on aged photos)
 tests/                 pytest, runs on samples/golden
