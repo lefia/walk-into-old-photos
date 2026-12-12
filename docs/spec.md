@@ -198,6 +198,12 @@ each photo "come alive", and use the prompt questions to start a conversation (r
   scene into `scenes/<id>.js`, loaded with `<script>` tags.
 - `@media print`: one photo per A4 sheet (still + archive facts + source URL + questions + ruled
   lines + tip sheet).
+- **Bilingual (`T-23`)**: Traditional Chinese (default, for elders) / English, switched by one
+  「中文 / EN」 button (for CV course reviewers and teammates who do not read Chinese; `?lang=en` or the
+  last choice, saved in `localStorage`). Photo facts and questions in English come from optional
+  `samples/<id>/album.en.json` (`docs/interfaces.md`), resolved by `src/album3d.py` into `data.js`
+  (`"en"` in each record); UI strings come from the static `src/album3d_assets/i18n.js`
+  (`window.ALBUM_I18N`, no `fetch`). A4 worksheets print in the active language.
 - Claims in the album and the write-up: say "faces never enter a generative model". Do **not** claim
   "fully offline / never touches the cloud" unless the whole pipeline has been run on a local CPU and
   that run is recorded in task notes. If every run of the entry's photos happened on the lab server,

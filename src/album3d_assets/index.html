@@ -6,29 +6,34 @@
   <title>走進老照片｜回憶相簿</title>
   <link rel="stylesheet" href="album3d.css">
   <script src="data.js" defer></script>
+  <script src="i18n.js" defer></script>
   <script src="album3d.js" defer></script>
 </head>
 <body>
+  <!-- One language switch for the whole album (T-23): outside the cover and the book, so it works before the
+       album is opened and is never copied into a page turn. Shown by album3d.js once i18n.js has loaded. -->
+  <button type="button" id="lang-toggle" class="lang-toggle" hidden data-i18n-aria="lang.toggleAria"
+          aria-label="中文 / EN：切換為英文（English）"><span class="lang-opt lang-zh" lang="zh-Hant">中文</span><span class="lang-sep" aria-hidden="true"> / </span><span class="lang-opt lang-en" lang="en">EN</span></button>
   <main class="desk">
     <!-- Contents spread: left = title page with the 陪伴 3 不 note, right = the photos -->
     <section id="front" class="view" aria-labelledby="album-title">
       <div class="toolbar front-bar">
-        <p class="cue"><span aria-hidden="true">✦</span> 點選照片可切換立體視角</p>
-        <button type="button" class="ghost" data-print>列印學習單</button>
+        <p class="cue"><span aria-hidden="true">✦</span> <span data-i18n="front.cue">點選照片可切換立體視角</span></p>
+        <button type="button" class="ghost" data-print data-i18n="nav.print">列印學習單</button>
       </div>
       <div class="book">
         <div class="page left">
           <div class="page-inner title-page">
-            <p class="kicker">回憶相簿</p>
-            <h1 id="album-title" class="album-title">走進老照片</h1>
-            <p class="intro">一起看照片，聊聊想起的往事。</p>
+            <p class="kicker" data-i18n="front.kicker">回憶相簿</p>
+            <h1 id="album-title" class="album-title" data-i18n="front.title">走進老照片</h1>
+            <p class="intro" data-i18n="front.intro">一起看照片，聊聊想起的往事。</p>
             <div class="ornament" aria-hidden="true"><span></span>✦<span></span></div>
             <section class="note" aria-labelledby="guide-heading">
-              <h2 id="guide-heading">陪伴 3 不</h2>
+              <h2 id="guide-heading" data-i18n="guide.heading">陪伴 3 不</h2>
               <ol>
-                <li>不糾正細節對錯。</li>
-                <li>不強迫回答，沒興趣就換下一張。</li>
-                <li>不預設正面情緒，勾起思念或悲傷時先暫停。</li>
+                <li data-i18n="guide.items.0">不糾正細節對錯。</li>
+                <li data-i18n="guide.items.1">不強迫回答，沒興趣就換下一張。</li>
+                <li data-i18n="guide.items.2">不預設正面情緒，勾起思念或悲傷時先暫停。</li>
               </ol>
             </section>
             <p class="folio folio-left" aria-hidden="true">1</p>
@@ -36,8 +41,8 @@
         </div>
         <div class="page right">
           <div class="page-inner contents">
-            <h2 class="page-heading">照片目錄</h2>
-            <ul id="grid" class="photo-grid" aria-label="相簿照片"></ul>
+            <h2 class="page-heading" data-i18n="front.contents">照片目錄</h2>
+            <ul id="grid" class="photo-grid" aria-label="相簿照片" data-i18n-aria="front.gridLabel"></ul>
             <p class="folio folio-right" aria-hidden="true">2</p>
           </div>
         </div>
@@ -46,14 +51,14 @@
 
     <!-- Photo spread: left = the photo with its album caption, right = conversation + story lines -->
     <article id="photo" class="view" hidden aria-labelledby="photo-place">
-      <nav class="toolbar" aria-label="翻頁">
-        <a href="#" class="back">← 回到目錄</a>
+      <nav class="toolbar" aria-label="翻頁" data-i18n-aria="nav.pager">
+        <a href="#" class="back" data-i18n="nav.back">← 回到目錄</a>
         <span class="pager-buttons">
-          <button type="button" class="ghost" data-step="-1">‹ 上一張</button>
+          <button type="button" class="ghost" data-step="-1" data-i18n="nav.prev">‹ 上一張</button>
           <span class="counter"></span>
-          <button type="button" class="ghost" data-step="1">下一張 ›</button>
+          <button type="button" class="ghost" data-step="1" data-i18n="nav.next">下一張 ›</button>
         </span>
-        <button type="button" class="ghost" data-print>列印學習單</button>
+        <button type="button" class="ghost" data-print data-i18n="nav.print">列印學習單</button>
       </nav>
       <div class="book">
         <div class="page left">
@@ -62,10 +67,10 @@
             <div class="mount" id="mount">
               <div class="stage" id="stage">
                 <img id="still" alt="" decoding="sync">
-                <canvas id="ai-overlay" hidden role="img" aria-label="AI 處理範圍：人物是原像素，人物周圍與後方的背景由 AI 補全"></canvas>
-                <canvas id="view" hidden aria-label="可移動視角的照片"></canvas>
-                <p class="hint" id="hint" hidden>移動滑鼠或手指，換個角度看</p>
-                <p class="loading" id="loading" hidden>照片準備中…</p>
+                <canvas id="ai-overlay" hidden role="img" aria-label="AI 處理範圍：人物是原像素，人物周圍與後方的背景由 AI 補全" data-i18n-aria="photo.overlayLabel"></canvas>
+                <canvas id="view" hidden aria-label="可移動視角的照片" data-i18n-aria="photo.viewLabel"></canvas>
+                <p class="hint" id="hint" hidden data-i18n="photo.hint">移動滑鼠或手指，換個角度看</p>
+                <p class="loading" id="loading" hidden data-i18n="photo.loading">照片準備中…</p>
               </div>
             </div>
             </div>
@@ -83,11 +88,11 @@
         <div class="page right">
           <div class="page-inner talk">
             <section class="prompts" aria-labelledby="talk-heading">
-              <h3 id="talk-heading" class="page-heading">一起聊聊</h3>
+              <h3 id="talk-heading" class="page-heading" data-i18n="talk.heading">一起聊聊</h3>
               <ol id="questions"></ol>
             </section>
             <section class="story" aria-labelledby="story-heading">
-              <h3 id="story-heading" class="page-heading">這段時光由您來說</h3>
+              <h3 id="story-heading" class="page-heading" data-i18n="talk.story">這段時光由您來說</h3>
               <div class="ruled" aria-hidden="true"></div>
             </section>
             <p class="folio folio-right" aria-hidden="true"></p>
@@ -96,29 +101,29 @@
       </div>
       <!-- The controls lie on the desk, not on the album page. -->
       <div class="view-dock">
-        <div class="media-actions" role="group" aria-label="照片的看法">
+        <div class="media-actions" role="group" aria-label="照片的看法" data-i18n-aria="dock.label">
           <!-- both buttons share one grid cell, so swapping them moves nothing -->
           <span class="walk-swap">
-            <button type="button" class="walk-in" id="walk-in">走進照片</button>
-            <button type="button" class="dock-button" id="walk-out" hidden>回到原照片</button>
+            <button type="button" class="walk-in" id="walk-in" data-i18n="dock.walkIn">走進照片</button>
+            <button type="button" class="dock-button" id="walk-out" hidden data-i18n="dock.walkOut">回到原照片</button>
           </span>
-          <button type="button" class="dock-button ai-toggle" id="ai-toggle" aria-pressed="false" aria-controls="ai-legend">AI 處理範圍</button>
+          <button type="button" class="dock-button ai-toggle" id="ai-toggle" aria-pressed="false" aria-controls="ai-legend" data-i18n="dock.ai">AI 處理範圍</button>
         </div>
         <!-- Takes no part in the layout of the book or the buttons, so a note can come and go freely. -->
         <div class="note-slot" id="note-slot">
           <ul class="ai-legend" id="ai-legend" hidden>
-            <li><span class="swatch swatch-person" aria-hidden="true"></span>人物：原照片像素（未生成）</li>
-            <li><span class="swatch swatch-fill" aria-hidden="true"></span>背景：AI（LaMa）補全區</li>
+            <li><span class="swatch swatch-person" aria-hidden="true"></span><span data-i18n="dock.legendPerson">人物：原照片像素（未生成）</span></li>
+            <li><span class="swatch swatch-fill" aria-hidden="true"></span><span data-i18n="dock.legendFill">背景：AI（LaMa）補全區</span></li>
           </ul>
           <p class="media-status" id="status" role="status"></p>
         </div>
       </div>
-      <nav class="toolbar toolbar-bottom" aria-label="翻頁（下方）">
-        <a href="#" class="back">← 回到目錄</a>
+      <nav class="toolbar toolbar-bottom" aria-label="翻頁（下方）" data-i18n-aria="nav.pagerBottom">
+        <a href="#" class="back" data-i18n="nav.back">← 回到目錄</a>
         <span class="pager-buttons">
-          <button type="button" class="ghost" data-step="-1">‹ 上一張</button>
+          <button type="button" class="ghost" data-step="-1" data-i18n="nav.prev">‹ 上一張</button>
           <span class="counter"></span>
-          <button type="button" class="ghost" data-step="1">下一張 ›</button>
+          <button type="button" class="ghost" data-step="1" data-i18n="nav.next">下一張 ›</button>
         </span>
       </nav>
     </article>
@@ -130,10 +135,10 @@
     <div class="cover-board" id="cover-board">
       <div class="cover-face cover-front">
         <div class="cover-frame">
-          <p class="cover-kicker">回憶相簿</p>
-          <p class="cover-title">走進老照片</p>
-          <p class="cover-sub">一起看照片，聊聊想起的往事。</p>
-          <button type="button" class="cover-open" id="cover-open">翻開相簿</button>
+          <p class="cover-kicker" data-i18n="cover.kicker">回憶相簿</p>
+          <p class="cover-title" data-i18n="cover.title">走進老照片</p>
+          <p class="cover-sub" data-i18n="cover.sub">一起看照片，聊聊想起的往事。</p>
+          <button type="button" class="cover-open" id="cover-open" data-i18n="cover.open">翻開相簿</button>
         </div>
       </div>
       <div class="cover-face cover-back" aria-hidden="true"></div>

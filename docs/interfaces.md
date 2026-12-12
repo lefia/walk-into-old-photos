@@ -14,6 +14,7 @@ file, `configs/default.yaml`, `tests/`, and `docs/decisions.md` in the same chan
 | `motion_mask.png` | dynamic mode only | uint8, 0 or 255, any size (M5 resizes, nearest). 255 = may move. |
 | `config.yaml` | no | Per-photo overrides, deep-merged over `configs/default.yaml`. |
 | `album.json` | no | Album facts and prompt questions (schema below). Read only by `src/album3d.py`. |
+| `album.en.json` | no | English album facts and prompt questions (schema below). Read only by `src/album3d.py`. |
 
 `python run.py --photo <id>` copies these into `photos/<id>/` (gitignored) and runs there.
 No module writes into `samples/`.
@@ -48,6 +49,23 @@ CC BY-NC-SA 4.0 licence on entries). Credit lines in the report and competition 
 All keys optional. `place`, `caption`: str, Traditional Chinese, facts only (no first person, nothing
 not supported by the photo or `source.json`). `questions`: list of 2–3 str; missing → default set in
 `docs/spec.md` 5.7. Pipeline modules M1–M6 never read this file.
+
+### album.en.json (optional, English, `T-23`)
+
+```json
+{
+  "place": "Kensei-chō · Vegetable stall",
+  "questions": ["If you stood beside this vegetable stall, what sounds do you think you would hear?", "..."]
+}
+```
+
+Same optional keys and rules as `album.json`, in English: `place`, `caption`: str or null, facts only
+(nothing beyond the photo and `source.json`); Japanese-era chō names in Hepburn romanization as in
+`source.json` (e.g. `Kensei-chō`); ` · ` separates the place from the subject (shown on two lines in the
+contents grid, like `・` in `album.json`). `questions`: list of 2–3 open reminiscence questions, same
+three levels as `album.json`; missing → `DEFAULT_QUESTIONS_EN` in `src/album3d.py`. A missing `place` or
+`caption` falls back field by field to `album.json` in the viewer (shown tagged `lang="zh-Hant"`).
+`src/album3d.py` rejects a `place` / `caption` that is not non-empty text or null, in either file.
 
 ## Per-pixel conventions
 
